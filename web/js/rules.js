@@ -23,6 +23,37 @@ export class Purse {
   spend(price) { if (price > this.n) return false; this.n -= price; return true; }
 }
 
+// ---------- flowers. Eight kinds. Every home grows one a day by its door, and visitors may pick it
+export const KINDS = 8, ALL = 255;
+export const flowerAt = (pid, day) => pickOf('flower' + pid, day, KINDS);
+/** The two kinds the gardeners grow themselves today. */
+export const grown = day => { const a = pickOf('bed', day, KINDS); return [a, (a + 1 + pickOf('bed2', day, KINDS - 1)) % KINDS]; };
+/** Which beds are open: what the gardeners grew, and whatever anybody here has ever found. One bit for each kind. */
+export const bloom = (day, masks) => masks.reduce((a, m) => a | (Number.isInteger(m) ? m & ALL : 0), grown(day).reduce((a, k) => a | 1 << k, 0));
+export const count = mask => { let n = 0; for (let i = 0; i < KINDS; i++) n += mask >> i & 1; return n; };
+export class Posy { // the flowers you have found, and whose doors you have been to today
+  constructor(saved = {}) { this.mask = Number.isInteger(saved?.mask) ? saved.mask & ALL : 0; this.day = saved?.day || ''; this.from = [...(saved?.from || [])]; }
+  save() { return { mask: this.mask, day: this.day, from: this.from }; }
+  roll(day) { if (day === this.day) return false; this.day = day; this.from = []; return true; }
+  picked(pid) { return this.from.includes(pid); }
+  has(kind) { return (this.mask >> kind & 1) === 1; }
+  /** 0 when you have been here today, 1 for a flower you know, 2 for one you have never had. */
+  pick(pid, kind) { if (this.picked(pid)) return 0; this.from.push(pid); const fresh = !this.has(kind); this.mask |= 1 << kind; return fresh ? 2 : 1; }
+}
+// ---------- the guest book: [name, colour, how many visits, the last day], newest first
+export function signBook(book, name, color, day) { const old = book.find(q => q[0] === name); if (old && old[3] === day) return null; return [[name, color, (old ? old[2] : 0) + 1, day], ...book.filter(q => q !== old)].slice(0, 24); }
+// ---------- the moon tonight: 0 new, .5 full, and back round to 1
+export const moonAt = ms => { const m = (ms - 947182440000) / 2551442877; return m - Math.floor(m); };
+export const moonName = p => ['New moon', 'Thin new moon', 'Half moon, growing', 'Nearly full moon', 'Full moon', 'Moon just past full', 'Half moon, shrinking', 'Thin old moon'][Math.floor(p * 8 + .5) % 8];
+// ---------- the time, the way somebody would say it
+export function timeWords(h, m) {
+  const N = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], M = ['', 'five', 'ten', 'a quarter', 'twenty', 'twenty-five', 'half']; let q = Math.floor((m + 2.5) / 5); if (q === 12) { q = 0; h = (h + 1) % 24; }
+  const to = q > 6, name = i => i === 0 ? 'midnight' : i === 12 ? 'noon' : N[i % 12], hour = to ? name((h + 1) % 24) : N[h % 12]; return q === 0 ? (h % 12 ? `${N[h % 12]} o’clock` : name(h)) : `${M[to ? 12 - q : q]} ${to ? 'to' : 'past'} ${hour}`;
+}
+// ---------- paper sumo. A ring closes on a line once a beat, and the closer your tap the harder the push
+export const SUMO = { beat: .95, edge: 12, wait: 1.6, long: 45 };
+export const sumoPush = off => { const e = Math.abs(off); return e < .045 ? 5 : e < .09 ? 4 : e < .15 ? 3 : e < .24 ? 2 : 1; }; // off: seconds from the beat
+
 // Anything that arrives from someone else's game goes through here first.
 const num = (v, a, b, d) => typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d;
 export const words = (v, n) => typeof v === 'string' ? [...v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, n).join('') : '';
@@ -35,7 +66,8 @@ export function cleanRoom(r, game, dyes) {
   const size = r.size === 9 ? 9 : 7;
   return { id: r.id, name: words(r.name, 32) || 'A room', who: words(r.who, 24) || 'Someone', size, paper: Object.hasOwn(game.papers, r.paper) ? r.paper : 'rice', light: Object.hasOwn(LIGHTS, r.light) ? r.light : 'real', shut: r.shut === true, color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#ffd05c',
     things: (Array.isArray(r.things) ? r.things : []).slice(0, game.sizes.limit[size]).map(t => cleanThing(t, game, dyes, size)).filter(Boolean),
-    notes: (Array.isArray(r.notes) ? r.notes : []).slice(-12).map(q => Array.isArray(q) ? [words(q[0], 24), words(q[1], 80)] : null).filter(q => q && q[1]) };
+    notes: (Array.isArray(r.notes) ? r.notes : []).slice(-12).map(q => Array.isArray(q) ? [words(q[0], 24), words(q[1], 80)] : null).filter(q => q && q[1]), flowers: Number.isInteger(r.flowers) ? r.flowers & ALL : 0,
+    book: (Array.isArray(r.book) ? r.book : []).slice(0, 24).map(q => Array.isArray(q) ? [words(q[0], 24), /^#[0-9a-f]{6}$/i.test(q[1]) ? q[1] : '#ffd05c', Math.round(num(q[2], 1, 9999, 1)), /^\d{4}-\d\d-\d\d$/.test(q[3]) ? q[3] : ''] : null).filter(q => q && q[0]) };
 }
 // A look travels as one short line of numbers. Parts are numbered, so new parts always go at the end of their list.
 export const LOOK = ['head', 'hair', 'top', 'eyes', 'mouth', 'cheeks', 'outfit', 'sleeves', 'shoes', 'neck', 'back', 'held', 'pat', 'pat2', 'glow'], LOOK_DYES = ['cHead', 'cHair', 'cOutfit', 'cPrint', 'cTrim'], LOOK_SIZES = ['tall', 'wide', 'big'];
