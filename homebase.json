@@ -1,0 +1,19 @@
+{
+  "name": "Lampfolk",
+  "section": "games",
+  "blurb": "Make a paper person, furnish a paper room, visit friends",
+  "icon": [
+    "....++....",
+    "...####...",
+    "..+####+..",
+    ".##++++##.",
+    ".########.",
+    ".##++++##.",
+    ".########.",
+    "..+####+..",
+    "...####...",
+    "....++...."
+  ],
+  "start": "npm run dev",
+  "port": 5192
+}

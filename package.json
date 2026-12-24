@@ -1,0 +1,11 @@
+{
+  "name": "lampfolk",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "bake": "node tools/bake.mjs",
+    "sounds": "node tools/sounds.mjs",
+    "godot": "node tools/godot.mjs"
+  }
+}

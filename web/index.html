@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lampfolk</title>
+<meta name="description" content="Make a paper person, furnish a paper room, and visit your friends.">
+<meta property="og:title" content="Lampfolk">
+<meta property="og:description" content="Make a paper person, furnish a paper room, and visit your friends.">
+<meta property="og:image" content="https://callumhyoung.github.io/lampfolk/door.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><ellipse cx='16' cy='17' rx='11' ry='12' fill='%23ff7f3f'/><path d='M11 5h10M11 29h10' stroke='%237a4c33' stroke-width='3' stroke-linecap='round'/><circle cx='12' cy='17' r='1.8'/><circle cx='20' cy='17' r='1.8'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Antique+Soft&family=Figtree:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="view" tabindex="0" aria-label="The room. Tap the floor to walk, tap things to use them. W A S D also walks, and the space bar uses what is next to you."></canvas>
+<div id="over" aria-hidden="true"></div>
+<header><h1></h1><button id="line"></button></header>
+<div id="purse"><button id="count" title="Origami. Tap to see today"><svg class="crane"><use href="#crane"/></svg><b></b></button><button id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button></div>
+<div id="log" role="log" aria-live="polite" aria-label="Chat"></div>
+<form id="say" autocomplete="off"><button type="button" id="moves" aria-label="Moves" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9 10v.5M15 10v.5M8.500 14.200a4.500 4.500 0 0 0 7 0"/></svg></button><input id="text" maxlength="120" placeholder="Say something" aria-label="Say something" enterkeyhint="send"><button aria-label="Say it"><svg viewBox="0 0 24 24"><path d="M5 12h13M12.500 6.500 18 12l-5.500 5.500"/></svg></button></form>
+<div id="wheel" hidden></div>
+<nav id="nav" aria-label="Menu"><button data-p="decorate">Decorate</button><button data-p="look">Look</button><button data-p="rooms">Rooms</button></nav>
+<section id="panel" hidden aria-label="Panel"></section>
+<div id="card" hidden></div>
+<div id="toast" role="status"></div>
+<div id="tip" hidden></div>
+<dialog id="box"></dialog>
+<div id="wipe" aria-hidden="true"><i></i><i></i></div>
+<p id="nogl">Lampfolk needs WebGL 2, and this browser has it turned off.</p>
+<svg width="0" height="0" style="position:absolute"><symbol id="crane" viewBox="0 0 32 32"><path d="M2 9.500 13 17l-1.500 6z" opacity=".65"/><path d="M13 17 17.500 3l5 15.500L12 23z"/><path d="m22.500 18.500 5-10L31 11l-3-.500-4.500 9.500L12 23z" opacity=".8"/></symbol></svg>
+<script type="module" src="js/main.js"></script>
+</body></html>
