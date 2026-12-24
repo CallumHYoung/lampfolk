@@ -164,7 +164,7 @@ const app = {
   places() { const row = (id, name, color, note) => ({ id, name, color, note, n: peersIn(id).length, here: roomId === id }); return { open: [row(HOME, save.home.name, color(), 'Your room'), ...['lobby', 'tea', 'hall', 'moon'].map(k => row(k, game.rooms[k].name, game.rooms[k].color, ''))], people: [...net.people.values()].map(p => ({ ...row('home:' + p.pid, p.name, goodColor(p.state.o?.c), `${words(p.state.o?.n, 32) || 'Their room'}. They are ${p.state.r === roomId ? 'here with you' : 'in ' + (game.rooms[p.state.r]?.name || (p.state.r === 'home:' + p.pid ? 'their room' : p.state.r === HOME ? 'your room' : 'a friend’s room'))}`), shut: p.state.o?.s })), known: Object.entries(save.friends).filter(([pid, f]) => f.room && !net.people.has(pid)).map(([pid, f]) => row('home:' + pid, words(f.room.name, 32), goodColor(f.color), `${words(f.name, 24)} is away`)), worlds: omnia?.worlds || [] }; },
   travel(id) { const w = omnia?.worlds.find(w => w.id === id); if (w) { sound.play('whoosh'); write(); omnia.travel(w); } },
 };
-const ui = new UI(app); const hello = () => { net.setName(save.name, color()); omnia?.setMe({ name: save.name, color: color() }); tell(); };
+const ui = new UI(app); const hello = () => { net.setName(save.name, color()); omnia?.setMe({ name: save.name }); /* their Omnia colour stays theirs */ tell(); };
 
 // ---------- talking to the people who live here
 function talk(a) { const n = a.npc, L = n.lines; if (!n.heard) { n.heard = 1 + floor(Math.random() * L.length); if (n.name === 'Postie' && save.purse.left('wish')) return speak(a, `Today’s wish: ${wishOf().text.toLowerCase()}. Try ${wishOf().where}.`); } speak(a, L[n.heard++ % L.length]); }
