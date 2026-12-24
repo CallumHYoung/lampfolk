@@ -26,6 +26,11 @@ Click the floor to walk, or use the arrow keys or WASD. Click a thing to use it.
 - **Origami is the money, and it is rare.** You start with 10. Most things cost 1 to 5, a bigger room costs 10.
 - **Ways to get one in a day:** 1 letter by your door, 1 sheet folded at your desk, 2 cranes caught on the Landing, 1 small wish
   done. Giving a friend one costs you nothing (1 a day), and you can be given up to 3.
+- **Reasons to visit.** Every room grows a flower by its door, a different one each day. Pick one: 1 for you, 1 for whoever lives
+  there, and 1 more if you never had that kind. There are eight kinds. Going out also pays 1 when all eight beds are open.
+- **The Paper Garden** is through the leafy gate on the Landing. Its beds open for the flowers the people standing in it have found,
+  so it takes a few of you. Fern keeps something for whoever finds all eight.
+- **Two at a time.** Paper sumo, the seesaw, the swing, the picnic, group photographs, and a guest book your visitors sign.
 - **Furniture does things.** Seats, beds, tubs, lamps, tea, books, records, a koto, a drum, chimes, plants that grow when watered.
 - **Doors.** Your room's door opens on the Landing. Every door there is somebody's room, the lamp over it is lit when they are home.
   You can close your room to visitors.
@@ -36,9 +41,10 @@ Click the floor to walk, or use the arrow keys or WASD. Click a thing to use it.
 | To change | Edit | Then |
 | --- | --- | --- |
 | Prices, rooms, people who live there, wishes, letters, stories, folds | `web/data/game.json` | `npm run bake` |
-| A piece of furniture's shape | `web/js/things.js` | `npm run bake` |
+| A piece of furniture's shape | `web/js/things.js` and `web/js/more.js` | `npm run bake` |
 | A head, hat, outfit or face | `web/js/people.js` | `npm run bake` |
 | The money rules | `web/js/rules.js` and `godot/scripts/rules.gd` | `npm run bake`, then the check below |
+| Sumo, telescope, photographs, guest book, flowers | `web/js/play.js` and `godot/scripts/play.gd` | |
 | Sounds and the three records (all made from code) | `tools/sounds.mjs` | `npm run sounds`, `npm run bake` |
 | The look | `web/js/shaders.js` and `godot/shaders/` | |
 
