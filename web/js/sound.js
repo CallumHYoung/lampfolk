@@ -1,5 +1,5 @@
 // Small sounds, all made by tools/sounds.mjs. Loaded after the first tap, because browsers keep quiet until then.
-const NAMES = ['tap', 'step', 'place', 'coin', 'door', 'lamp', 'water', 'purr', 'bubble', 'drum', 'chime', 'pluck', 'page', 'paper', 'whoosh', 'chat', 'splash', 'sit'];
+const NAMES = ['tap', 'step', 'place', 'coin', 'door', 'lamp', 'water', 'purr', 'bubble', 'drum', 'chime', 'pluck', 'page', 'paper', 'whoosh', 'chat', 'splash', 'sit', 'pop', 'shutter', 'slap', 'creak'];
 export class Sound {
   constructor(on) { this.on = on; this.buf = {}; this.last = {}; }
   wake() {

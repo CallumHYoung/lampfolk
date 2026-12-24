@@ -6,6 +6,8 @@
 import { rng, TAU } from './mesh.js';
 import { K } from './palette.js';
 import { sin, cos, abs, min, max, sqrt, pow, PI } from './maths.js';
+import { MORE, GROWN } from './more.js';
+export { POT_SPOTS, BED_SPOTS, gardenBase } from './more.js';
 
 export const legs = (b, w, d, h, slot, r = .05) => { for (const x of [-1, 1]) for (const z of [-1, 1]) b.lathe(x * w, 0, z * d, [[0, 0], [r * b.S.fat * .72, 0], [r * b.S.fat, h], [0, h]], slot, { r: .012, seg: 16 }); };
 export const books = (b, x, y, z, w, seed) => {
@@ -273,3 +275,4 @@ const paperCraneBody = b => { b.sheet(4, 8, (u, t) => [(u - .5) * .13 * sin(PI *
 const flower = (b, k, slot, mid) => { for (let p = 0; p < 5; p++) b.at(0, 0, 0, () => b.leaf(.075 * k, .034 * k, -.012, slot), p / 5 * TAU, -.35); b.ball(0, .014 * k, 0, .020 * k, .016 * k, .020 * k, mid); };
 // where wishes hang: twelve places on the bamboo
 export const WISH_SPOTS = Array.from({ length: 12 }, (_, i) => { const [a, h, o] = BAMBOO[i % 3], t = .52 + ((i * .37) % 1) * .42, g = i * 2.1; return [sin(a) * (.05 + o * t * t) + sin(g) * .17, .34 + (h - .34) * t - .03, cos(a) * (.05 + o * t * t) + cos(g) * .17, g]; });
+Object.assign(THINGS, MORE); Object.assign(EXTRAS, GROWN);
