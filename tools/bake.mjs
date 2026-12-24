@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { Mesh, rng } from '../web/js/mesh.js';
 import { K, SLOTS, RMAT, SKY, NIGHT, DAY, paperPalette, skyAt } from '../web/js/palette.js';
 import * as P from '../web/js/people.js';
-import { THINGS, EXTRAS, WISH_SPOTS } from '../web/js/things.js';
+import { THINGS, EXTRAS, WISH_SPOTS, POT_SPOTS, gardenBase } from '../web/js/things.js';
 import { DECOR } from '../web/js/decor.js';
 import * as S from '../web/js/shell.js';
 import { folkParts } from '../web/js/folk.js';
@@ -42,12 +42,13 @@ P.HELD.forEach(([, X], i) => { if (X.draw) put(`held:${i}`, X.draw); if (X.spinn
 
 // ---------- things and places
 const RL = { round: 1.3, fat: 1, bulge: .07 }, DL = { round: 1.3, fat: 1.06, bulge: .07 }, thing = (n, f) => put('thing:' + n, f, P.HAND, RMAT), w = (n, f, l = RL) => put('w:' + n, f, l, RMAT), things = {};
-for (const [k, d] of Object.entries(THINGS)) { thing(k, d.make); things[k] = { size: d.size, tall: d.tall, glow: d.glow || 0, bulb: d.bulb || null, R: d.R ?? (d.tall > 2 && d.glow > 1.2 ? .62 : .85), col: d.col || '', flat: !!d.flat, rocks: !!d.rocks, breathes: !!d.breathes }; }
+for (const [k, d] of Object.entries(THINGS)) { thing(k, d.make); things[k] = { size: d.size, tall: d.tall, glow: d.glow || 0, bulb: d.bulb || null, R: d.R ?? (d.tall > 2 && d.glow > 1.2 ? .62 : .85), col: d.col || '', flat: !!d.flat, rocks: !!d.rocks, breathes: !!d.breathes, hangs: !!d.hangs, tips: !!d.tips, sway: d.sway || .1, thin: d.thin || 0, parts: (d.parts || []).map(p => ({ mesh: p.mesh, at: p.at, how: p.how, side: p.side || 0 })) }; }
 for (const [k, f] of Object.entries(EXTRAS)) thing(k, f); for (const [k, f] of Object.entries(DECOR)) w('d:' + k, f, DL);
 for (const n of [7, 9]) {
   w('base' + n, b => S.roomBase(b, n)); S.WALLS.forEach((f, i) => w(`wall${i}:${n}`, b => f(b, n))); w('porch' + n, b => S.porch(b, n)); w('deck' + n, b => S.deckBase(b, n)); w('posts' + n, b => S.posts(b, n));
   w('pier' + n, b => { b.box(n / 2, -.36, -.52, n + .2, .355, .98, K.trim, { r: .04 }); b.box(-.52, -.36, n / 2, .98, .355, n + .2, K.trim, { r: .04 }); }); w('step' + n, b => b.box(n / 2, -.36, -.52, 2.3, .355, .98, K.trim, { r: .04 }));
 }
+w('garden9', b => gardenBase(b, 9));
 w('door', b => S.doorPanel(b)); w('bauble', S.bauble, P.HAND); w('house', S.house); w('hpanel', S.housePanel); w('hlamp', S.houseLamp, P.HAND);
 w('mat', b => { b.box(0, .002, 0, 1.16, .028, .56, K.a2, { r: .008, kind: 6 }); b.box(0, .012, 0, .98, .026, .40, K.cream, { r: .006, kind: 6 }); for (const s of [-1, 1]) b.at(s * .10, .040, .04, () => b.box(0, 0, 0, .035, .006, .20, K.a2, { r: .002 }), s * -.7); });
 w('ring', b => b.lathe(0, .006, 0, [[.17, 0], [.215, 0], [.215, .012], [.17, .012]], K.a1, { r: .004, seg: 40, kind: 6 }));
@@ -55,7 +56,7 @@ w('ring', b => b.lathe(0, .006, 0, [[.17, 0], [.215, 0], [.215, .012], [.17, .01
 writeFileSync(at('godot/data/shapes.bin'), Buffer.concat(blobs));
 writeFileSync(at('godot/data/bake.json'), JSON.stringify({ note: 'Written by tools/bake.mjs. Change the web game and run `npm run bake`, not this file.',
   shapes, slots: SLOTS, folkSlots: P.PS_, night: NIGHT, day: DAY, sky: SKY, dyes: P.DYES, sets: P.SETS, glows: P.GLOWS, prints: P.PRINTS, parts: P.PARTS, colours: P.COLOURS, sizes: P.SIZES,
-  heads, outfits, held: P.HELD.map(([, X]) => ({ lift: X.lift || 0, glow: X.glow || 0, bulb: X.bulb || null, spin: X.spin || null, both: !!X.both })), handy: P.HANDY, things, wishSpots: WISH_SPOTS.map(v => v.map(r5)), hangs: { 7: S.hangs(7).map(v => v.map(r5)), 9: S.hangs(9).map(v => v.map(r5)) }, windows: { 7: S.windowOf(7), 9: S.windowOf(9) }, house: S.HOUSE, door: { w: S.DOOR_W, h: S.DOOR_H, wall: S.WALL_H } }));
+  heads, outfits, held: P.HELD.map(([, X]) => ({ lift: X.lift || 0, glow: X.glow || 0, bulb: X.bulb || null, spin: X.spin || null, both: !!X.both })), handy: P.HANDY, things, wishSpots: WISH_SPOTS.map(v => v.map(r5)), potSpots: POT_SPOTS, hangs: { 7: S.hangs(7).map(v => v.map(r5)), 9: S.hangs(9).map(v => v.map(r5)) }, windows: { 7: S.windowOf(7), 9: S.windowOf(9) }, house: S.HOUSE, door: { w: S.DOOR_W, h: S.DOOR_H, wall: S.WALL_H } }));
 copyFileSync(at('web/data/game.json'), at('godot/data/game.json')); for (const f of readdirSync(at('web/sounds'))) if (!/^(song|pond|night)/.test(f)) copyFileSync(at('web/sounds/' + f), at('godot/sounds/' + f));
 
 // ---------- answers for the Godot tests
@@ -63,5 +64,7 @@ const r = rng(5), looks = [1, 7, 4242, 987654321].map(s => P.randomLook(s)); let
 const area = s => s.map(({ p, back }) => [p.length, back, r5(Math.abs(p.reduce((a, q, i) => { const n = p[(i + 1) % p.length]; return a + q[0] * n[1] - n[0] * q[1]; }, 0) / 2))]), folds = game.folds.map(f => { let s = [{ p: f.diamond ? [[0, 1], [1, 0], [0, -1], [-1, 0]] : [[-.8, .8], [.8, .8], [.8, -.8], [-.8, -.8]], back: false }]; for (const st of f.steps) { const q = R.foldSheets(s, st); s = [...q.stay, ...q.move.map(({ p, back }) => ({ p, back }))]; } return area(s); });
 writeFileSync(at('godot/data/checks.json'), JSON.stringify({ rng: Array.from({ length: 8 }, r), hash: ['', 'a', 'wish2026-12-24', 'crane123456', 'lampfolk'].map(s => [s, R.hash(s)]), cranes: [0, 1766600000000, 1766600240000, 1800000000000].map(t => [t, R.craneAt(t, game.origami.craneMinutes, 6)]), light: [0, 4.9, 6, 7.5, 9, 12, 16, 18.2, 20, 23.5].map(h => [h, r5(R.lightAt(h))]),
   looks: looks.map(d => ({ seed: d.seed, name: d.name, pack: R.packLook(d, P.DYE), lift: r5(P.UNDER[P.TOPS[d.top][0]] ? heads[d.head].lift[d.top][d.hair] : 0) })), folds, words: [['  a\u0000b \u200b c  ', 9], ['héllo wörld', 5], ['<b>x</b>', 80]].map(([a, n]) => [a, n, R.words(a, n)]), palette: [...paperPalette(.45, game.papers.moss)].map(r5), sky: { t: 1.6, sun: skyAt(1.6).sun.map(r5), expo: r5(skyAt(1.6).expo) },
-  room: [{ id: 'home:abcdefgh12', name: 'x'.repeat(99), size: 8, paper: '__proto__', things: [['chair', 99, -4, 1, 'nope', 44, 1, 9, 'x'], ['nope', 1, 1], ['plant', 2, 2, 0, 'mint', 1, 0, 3, '2026-01-02']], notes: [['a', 'b'], 3, ['c', '']] }].map(q => [q, R.cleanRoom(q, game, P.DYE)]) }));
+  flowers: ['abcdefgh', 'zz9zz9zz9', 'k2'].flatMap(p => ['2026-12-24', '2027-01-01'].map(d => [p, d, R.flowerAt(p, d)])), grown: ['2026-12-24', '2026-12-25', '2027-03-09'].map(d => [d, R.grown(d), R.bloom(d, [3, 'x', 1024 + 16])]), moon: [0, 947182440000, 1766600000000, 1798070400000].map(t => [t, r5(R.moonAt(t)), R.moonName(R.moonAt(t))]),
+  time: [[0, 0], [11, 58], [12, 30], [23, 41], [7, 15], [15, 45], [0, 34], [12, 3], [18, 27]].map(([h, m]) => [h, m, R.timeWords(h, m)]), sumo: [0, .044, .06, -.1, .2, .4].map(v => [v, R.sumoPush(v)]), book: (() => { const a = R.signBook([], 'Ada', '#111111', '2026-12-24'), b = R.signBook(a, 'Bo', '#222222', '2026-12-24'); return [b, R.signBook(b, 'Ada', '#333333', '2026-12-24'), R.signBook(b, 'Ada', '#333333', '2026-12-25')]; })(),
+  room: [{ id: 'home:abcdefgh12', name: 'x'.repeat(99), size: 8, paper: '__proto__', things: [['chair', 99, -4, 1, 'nope', 44, 1, 9, 'x'], ['nope', 1, 1], ['plant', 2, 2, 0, 'mint', 1, 0, 3, '2026-01-02']], notes: [['a', 'b'], 3, ['c', '']], flowers: 777, book: [['Ada', '#123456', 3.4, '2026-12-24'], ['', '#123456', 1, ''], ['Bo', 'red', -5, 'x'], 7] }].map(q => [q, R.cleanRoom(q, game, P.DYE)]) }));
 console.log(`${Object.keys(shapes).length} shapes (${blobs.length} different), ${(raw / 1e6).toFixed(1)} MB squeezed to ${(offset / 1e6).toFixed(1)} MB`);

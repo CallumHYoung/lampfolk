@@ -4,7 +4,7 @@ extends CanvasLayer
 ## It asks the game to do things and never changes it by itself. The twin of web/js/ui.js.
 
 const VISIT := {"real": "Real time", "morning": "Morning", "day": "Day", "sunset": "Sunset", "night": "Night"}
-const BLURB := {"sit": "You and your visitors can sit on it.", "nap": "Somewhere to lie down.", "rock": "It rocks while you sit in it.", "bathe": "Climb in for a warm soak.", "light": "Tap it to light it or put it out.", "read": "Take a very short story from it.", "tea": "Pour yourself a cup of tea.", "fold": "One sheet of paper a day. Fold it and keep it.", "dress": "Change how you look behind it.", "smell": "Lean in. It smells nice.", "water": "Water it once a day. After a few days it flowers.", "feed": "The fish are always hungry.", "pet": "She likes it. Mostly.", "ring": "Everyone in the room hears them.", "dance": "Step on and dance.", "drum": "Everyone in the room hears it. Everyone.", "wish": "Visitors tie wishes to it for you to read.", "music": "Three records. Everyone hears the same song.", "koto": "Nine strings you can really play. Keys 1 to 9 work too."}
+const BLURB := {"sit": "You and your visitors can sit on it.", "nap": "Somewhere to lie down.", "rock": "It rocks while you sit in it.", "bathe": "Climb in for a warm soak.", "light": "Tap it to light it or put it out.", "read": "Take a very short story from it.", "tea": "Pour yourself a cup of tea.", "fold": "One sheet of paper a day. Fold it and keep it.", "dress": "Change how you look behind it.", "smell": "Lean in. It smells nice.", "water": "Water it once a day. After a few days it flowers.", "feed": "The fish are always hungry.", "pet": "She likes it. Mostly.", "ring": "Everyone in the room hears them.", "dance": "Step on and dance.", "drum": "Everyone in the room hears it. Everyone.", "wish": "Visitors tie wishes to it for you to read.", "music": "Three records. Everyone hears the same song.", "koto": "Nine strings you can really play. Keys 1 to 9 work too.", "swing": "Room for two. Click it again to go higher.", "den": "Crawl in, and there is a story waiting. Room for two.", "sign": "Visitors sign it, and it counts how often they come back.", "blow": "It turns by itself. Blow on it and it really goes.", "flowers": "Shows every flower you have found. Visitors can see it too.", "time": "It keeps real time.", "shake": "Shake it and the petals come down.", "firework": "Three paper fireworks a go, and it never runs out. Everyone sees them.", "photo": "Counts to three and takes a picture of everybody in the room. You can keep it.", "ride": "It needs two, really. One of you will be stuck at the bottom otherwise.", "show": "Four tiny plays, one card at a time. Everyone in the room can watch.", "stars": "Tonight’s real moon, and stars nobody else has named.", "sumo": "Sit down across from a friend and push. On your own, you get a practice partner."}
 const MARGIN := 30.
 
 var game: Node # game.gd
@@ -36,6 +36,9 @@ var nav_buttons := {}
 var panel: PanelContainer
 var card: PanelContainer
 var koto := []
+var push := Callable() ## what the space bar does while a sumo match is open
+var white: ColorRect
+var _caps := {}
 var toast_box: PanelContainer
 var tip: PanelContainer
 var dim: ColorRect
@@ -191,6 +194,12 @@ func _ready() -> void:
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_box.modulate.a = 0
 	_pin(toast_box, .5, 1, Vector2(0, -74))
+	white = ColorRect.new()
+	white.color = Color("#fffaf0")
+	white.modulate.a = 0
+	white.set_anchors_preset(Control.PRESET_FULL_RECT)
+	white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(white)
 	doors = Doors.new()
 	root.add_child(doors)
 	_retheme()
@@ -220,6 +229,7 @@ func _retheme() -> void:
 ## The part of the window the room may use.
 func free_area() -> Rect2:
 	var s := root.size
+	if push.is_valid() and card.visible: return Rect2(0, 26, s.x, maxf(200, card.position.y - 26)) # above the sumo card
 	return Rect2(0, 34, panel.position.x if open != "" else s.x, s.y - 60)
 func _clear(c: Node) -> void:
 	for q in c.get_children():
@@ -577,14 +587,14 @@ func _rooms(v: Control) -> void:
 func _place(r: Dictionary) -> PanelContainer:
 	var h := Kit.row(12)
 	h.add_child(Kit.Lantern.new(Color(r.color as String)))
-	h.add_child(_two(r.name, r.note))
+	h.add_child(two(r.name, r.note))
 	var end: String = "You are here" if r.here else "Closed" if r.get("shut") else "%d here" % r.n if r.n else ""
 	if end != "": h.add_child(_end(end))
 	var c := Kit.card(h, "Soft", func() -> void: game.goto(r.id))
 	c.custom_minimum_size.y = 56
 	c.find_children("*", "Button", true, false)[0].disabled = r.here or r.get("shut", false)
 	return c
-func _two(a: String, b: String) -> VBoxContainer:
+func two(a: String, b: String) -> VBoxContainer:
 	var v := Kit.column(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -613,7 +623,7 @@ func _today(v: Control) -> void:
 		tick.add_theme_stylebox_override("panel", Kit.flat(Kit.c.on, 13, Vector2(5, 5)) if got >= all else Kit.flat(Color.TRANSPARENT, 13, Vector2(), 2, Kit.c.edge))
 		if got >= all: tick.add_child(Kit.icon("tick", 16, "onink"))
 		h.add_child(tick)
-		h.add_child(_two(name_, note))
+		h.add_child(two(name_, note))
 		if all > 1: h.add_child(_end("%d of %d" % [got, all]))
 		var c := Kit.box("Soft")
 		c.custom_minimum_size.y = 56
@@ -627,8 +637,15 @@ func _today(v: Control) -> void:
 	add.call(l, "receive", "Be given one", "By other people")
 	b.add_child(l)
 	var m := Kit.column(4)
-	add.call(m, "give", "Give one to somebody", "It costs you nothing. Click a person")
+	b.add_child(Kit.text("Out visiting", "Head"))
+	add.call(m, "pick", "Pick the flower by somebody’s door", "Each room grows a different one every day")
+	add.call(m, "host", "Have somebody pick yours", "Leave your door open")
+	add.call(m, "garden", "See all eight beds in flower", "At the Paper Garden. Bring people")
+	add.call(m, "give", "Give an origami to somebody", "It costs you nothing. Click a person")
 	b.add_child(m)
+	b.add_child(Kit.text("Flowers you have found, %d of 8" % Rules.count(game.save.posy.mask), "Head"))
+	b.add_child(Kit.text("A kind you have never had before is worth 1 origami.", "Small", true))
+	b.add_child(Play.blooms(self, game.save.posy.mask))
 
 # ---------- cards and boxes
 func _say() -> void:
@@ -642,12 +659,15 @@ func wheel(on: bool) -> void:
 func hide_card() -> void:
 	card.hide()
 	koto = []
-func _show_card(inside: Control) -> void:
+	if push.is_valid():
+		push = Callable()
+		game.world.focus = null
+func show_card(inside: Control) -> void:
 	_clear(card)
 	card.add_child(inside)
 	card.show()
 	_fit(card)
-func _card_top(name_: String, close: String) -> HBoxContainer:
+func card_top(name_: String, close: String) -> HBoxContainer:
 	var r := Kit.row(8)
 	var t := Kit.text(name_, "Title")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -657,7 +677,7 @@ func _card_top(name_: String, close: String) -> HBoxContainer:
 func person(pid: String, name_: String, shut: bool) -> void:
 	var v := Kit.column(8)
 	v.custom_minimum_size.x = 376
-	v.add_child(_card_top(name_, "Close"))
+	v.add_child(card_top(name_, "Close"))
 	var r := Kit.row()
 	var act := func(k: String) -> void:
 		hide_card()
@@ -671,7 +691,7 @@ func person(pid: String, name_: String, shut: bool) -> void:
 	gift.disabled = left == 0
 	r.add_child(gift)
 	v.add_child(r)
-	_show_card(v)
+	show_card(v)
 
 class Strings extends Control:
 	signal hit(i: int)
@@ -703,17 +723,17 @@ class Strings extends Control:
 
 func play_koto(hit: Callable) -> void:
 	var v := Kit.column(8)
-	v.add_child(_card_top("Koto", "Done"))
+	v.add_child(card_top("Koto", "Done"))
 	var s := Strings.new()
 	s.hit.connect(hit)
 	v.add_child(s)
-	_show_card(v)
+	show_card(v)
 	koto = [s]
 
 func box(inside: Control, after := Callable()) -> void:
 	close_box()
 	_clear(dialog)
-	inside.custom_minimum_size.x = 376
+	inside.custom_minimum_size.x = maxf(376, inside.get_combined_minimum_size().x)
 	var m := MarginContainer.new()
 	for s in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + s, 10)
 	m.add_child(inside)
@@ -868,13 +888,13 @@ func bubble(a: World.Actor, s: String) -> void:
 	p.create_tween().tween_property(p, "scale", Vector2.ONE, .22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	a.bubble = p
 	a.bubble_left = 3. + s.length() * .06
-func bit(at: Vector3, s: String, colour: Variant = null, life := 1.7, sway := .12) -> void:
+func bit(at: Vector3, s: String, colour: Variant = null, life := 1.7, sway := .12, rise := .55, n := 1) -> void:
 	if _bits.size() > 40: return
 	var c: Control
 	if s == "":
 		c = Kit.box("Toast")
 		var r := Kit.row(4)
-		r.add_child(Kit.text("+1", "Bit"))
+		r.add_child(Kit.text("+%d" % n, "Bit"))
 		r.add_child(Kit.icon("crane", 28, "on"))
 		c.add_child(r)
 	else:
@@ -883,7 +903,47 @@ func bit(at: Vector3, s: String, colour: Variant = null, life := 1.7, sway := .1
 		if colour != null: c.add_theme_color_override("font_color", colour)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	over.add_child(c)
-	_bits.append({"c": c, "p": at, "t": 0., "life": life, "sway": sway, "k": randf() * 6.})
+	_bits.append({"c": c, "p": at, "t": 0., "life": life, "sway": sway, "rise": rise, "k": randf() * 6.})
+
+## Petals coming down, or a paper firework going up.
+func petals(at: Vector3, colour: Color, n := 16, wide := .8) -> void:
+	for i in n:
+		var d := Vector2.from_angle(i * 2.4)
+		var r := wide * sqrt((i + .5) / n)
+		_paper(at + Vector3(d.x * r, (i % 5) * .12, d.y * r), Vector3(d.x * .12, 0, d.y * .12), colour if i % 3 else Color("fff3dc"), {"life": 2.6 + (i % 4) * .3, "fall": .85, "t": -(i % 7) * .07, "sway": .22})
+func burst(at: Vector3, colours: Array, n := 34) -> void:
+	for i in n:
+		var h := 1. - (i + .5) / n * 2.
+		var d := Vector2.from_angle(i * 2.4) * sqrt(1. - h * h)
+		var v := 1.9 + (i % 3) * .45
+		_paper(at, Vector3(d.x * v, h * v + .5, d.y * v), colours[i % colours.size()], {"life": 1.5 + (i % 5) * .12, "fall": 1.1, "drag": 2.1, "sway": .1, "big": 1.25, "t": 0.})
+func _paper(at: Vector3, v: Vector3, colour: Color, o: Dictionary) -> void:
+	if _bits.size() > 150: return
+	var c := ColorRect.new()
+	c.color = colour
+	c.size = Vector2(9, 9)
+	c.pivot_offset = c.size / 2.
+	c.modulate.a = 0
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	over.add_child(c)
+	_bits.append({"c": c, "p": at, "v": v, "k": randf() * 6., "spin": (randf() - .5) * 9.}.merged(o))
+## Words that hang over a thing, not a person.
+func caption(t: World.Thing, s: String) -> void:
+	if _caps.has(t.id): _caps[t.id].c.queue_free()
+	var p := Say.new()
+	p.theme_type_variation = "Say"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Kit.text(s, "SayText", true)
+	l.add_theme_font_override("font", Kit.serif)
+	l.add_theme_font_size_override("font_size", 17)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.custom_minimum_size.x = minf(250, Kit.serif.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 4)
+	p.add_child(l)
+	over.add_child(p)
+	_caps[t.id] = {"c": p, "left": 3.5 + s.length() * .06}
+func flash() -> void:
+	white.modulate.a = .95
+	create_tween().tween_property(white, "modulate:a", 0., .7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 ## Scraps of paper jump out from under a thing as it lands.
 func puff(t: World.Thing) -> void:
@@ -933,6 +993,9 @@ func frame(dt: float) -> void:
 	toast_box.offset_bottom = -96. - (card.size.y + 8. if card.visible else 0.) # above whatever card is open
 	toast_box.offset_top = toast_box.offset_bottom
 	var w: World = game.world
+	var head := title.get_parent() as Control # the close view of a sumo match needs that corner
+	head.modulate.a = move_toward(head.modulate.a, 0. if push.is_valid() else 1., dt * 4.)
+	head.visible = head.modulate.a > 0
 	for t: Dictionary in _tags.values(): t.live = false
 	for a in w.people:
 		var h := a.head()
@@ -960,6 +1023,23 @@ func frame(dt: float) -> void:
 		t.scale = Vector2.ONE * clampf(w.ppu / 62., .66, 1.)
 		t.position = w.to_screen(Vector3(p.x, 2.62, p.y)) - t.size / 2.
 		t.modulate.a = .72 if h.info.get("empty") else 1.
+	for t in w.things:
+		if t.info.use != "way": continue
+		var many: int = game.crowd("garden")
+		var g := _tag("way", "Sign", Bank.game.rooms.garden.name, "%d here" % many if many else "")
+		g.pivot_offset = g.size / 2.
+		g.scale = Vector2.ONE * clampf(w.ppu / 62., .66, 1.)
+		g.position = w.to_screen(Vector3(t.x, 2.62, t.z)) - g.size / 2.
+	for id: int in _caps.keys():
+		var cap: Dictionary = _caps[id]
+		var i := w.things.find_custom(func(t: World.Thing) -> bool: return t.id == id)
+		cap.left -= dt
+		if cap.left < 0 or i < 0:
+			cap.c.queue_free()
+			_caps.erase(id)
+			continue
+		var q := w.to_screen(Vector3(w.things[i].x, w.things[i].d.tall + .12, w.things[i].z))
+		cap.c.position = Vector2(clampf(q.x - cap.c.size.x / 2., 6, maxf(6, root.size.x - cap.c.size.x - 6)), maxf(6, q.y - cap.c.size.y - 6))
 	for k: String in _tags.keys():
 		if _tags[k].live: continue
 		_tags[k].c.queue_free()
@@ -971,6 +1051,18 @@ func frame(dt: float) -> void:
 			b.c.queue_free()
 			_bits.remove_at(i)
 			continue
+		if b.has("v"):
+			if b.t < 0: continue
+			var drag: float = b.get("drag", 0.)
+			var g: float = (1. - exp(-drag * b.t)) / drag if drag else b.t
+			var y: float = b.p.y + b.v.y * g - b.fall * (b.t * b.t * .55 if drag else b.t)
+			var z: float = w.ppu / 62. * b.get("big", 1.)
+			var s: float = b.sway * minf(1., b.t)
+			b.c.position = w.to_screen(Vector3(b.p.x + b.v.x * g + sin(b.t * 2.6 + b.k) * s, maxf(.03, y), b.p.z + b.v.z * g + cos(b.t * 2.1 + b.k) * s)) - b.c.size / 2.
+			b.c.rotation = b.k + b.spin * b.t * .4
+			b.c.scale = Vector2(1, absf(sin(b.k + b.t * 5.)) * .75 + .25) * z
+			b.c.modulate.a = minf(1., (b.life - b.t) * 3.)
+			continue
 		if b.has("d"):
 			var f: float = b.t * (1.3 - b.t * .7)
 			b.c.position = w.to_screen(Vector3(b.p.x + b.d.x * f, maxf(.02, b.p.y + b.up * b.t * 1.4 - 2.6 * b.t * b.t), b.p.z + b.d.y * f)) - b.c.size / 2.
@@ -978,7 +1070,7 @@ func frame(dt: float) -> void:
 			b.c.scale = Vector2(1, absf(sin(b.k + b.t * 9.)) * .7 + .3) * w.ppu / 62.
 			b.c.modulate.a = minf(1, (b.life - b.t) * 4.)
 			continue
-		var q := w.to_screen(b.p + Vector3(0, .55 * b.t, 0))
+		var q := w.to_screen(b.p + Vector3(0, b.rise * b.t, 0))
 		b.c.pivot_offset = b.c.size / 2.
 		b.c.position = q - b.c.size / 2. + Vector2(sin(b.t * 3. + b.k) * b.sway * w.ppu * .8, 0)
 		b.c.scale = Vector2.ONE * minf(1., b.t * 7.)

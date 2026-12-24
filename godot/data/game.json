@@ -2,7 +2,7 @@
   "title": "Lampfolk",
   "origami": {
     "start": 10,
-    "daily": { "letter": 1, "fold": 1, "crane": 2, "wish": 1, "give": 1, "receive": 3 },
+    "daily": { "letter": 1, "fold": 1, "crane": 2, "wish": 1, "give": 1, "receive": 3, "pick": 1, "host": 1, "garden": 1, "kind": 8 },
     "craneMinutes": 4,
     "biggerRoom": 10
   },
@@ -19,6 +19,10 @@
     "sofa": { "name": "Sofa", "price": 4, "shelf": "Seats", "use": "sit", "dyes": ["sofa", "cushion"], "seats": [[-0.62, 0.7, 0.2], [0.62, 0.7, 0.2]] },
     "kotatsu": { "name": "Kotatsu", "price": 5, "shelf": "Seats", "use": "sit", "dyes": ["a2"], "seats": [[0, 0.12, 1.06, 3.1416, 0, 1.62], [0, 0.12, -1.06, 0, 0, -1.62], [1.06, 0.12, 0, -1.5708, 1.62, 0], [-1.06, 0.12, 0, 1.5708, -1.62, 0]] },
     "tub": { "name": "Bath tub", "price": 5, "shelf": "Seats", "use": "bathe", "dyes": ["b1"], "seats": [[0, 0.26, -0.18]] },
+    "picnic": { "name": "Picnic cloth", "price": 3, "shelf": "Seats", "use": "sit", "dyes": ["b1"], "seats": [[0, 0.05, 0.9, 3.1416, 0, 1.45], [0, 0.05, -0.9, 0, 0, -1.45], [0.9, 0.05, 0, -1.5708, 1.45, 0], [-0.9, 0.05, 0, 1.5708, -1.45, 0]] },
+    "hammock": { "name": "Hammock", "price": 4, "shelf": "Seats", "use": "nap", "dyes": ["b2"], "seats": [[0, 0.50, 0.42, 0, 0.92, 0.2]] },
+    "swing": { "name": "Porch swing", "price": 5, "shelf": "Seats", "use": "swing", "dyes": ["a2", "b1"], "seats": [[-0.38, 0.72, 0.06], [0.38, 0.72, 0.06]] },
+    "tent": { "name": "Story tent", "price": 5, "shelf": "Seats", "use": "den", "dyes": ["b3", "b1"], "seats": [[-0.42, 0.16, 0.1], [0.42, 0.16, 0.1]] },
 
     "tealight": { "name": "Little lantern", "price": 1, "shelf": "Lights", "use": "light", "dyes": ["shade"] },
     "foxlamp": { "name": "Fox lamp", "price": 2, "shelf": "Lights", "use": "light", "dyes": ["pouf"] },
@@ -26,7 +30,9 @@
     "column": { "name": "Column lamp", "price": 3, "shelf": "Lights", "use": "light", "dyes": ["shade"] },
     "moonlamp": { "name": "Moon lamp", "price": 4, "shelf": "Lights", "use": "light", "dyes": ["cream", "b3"] },
     "parasol": { "name": "Parasol lamp", "price": 4, "shelf": "Lights", "use": "light", "dyes": ["a2"] },
+    "festoon": { "name": "String of lanterns", "price": 3, "shelf": "Lights", "use": "light", "dyes": ["shade"] },
 
+    "guestbook": { "name": "Guest book", "price": 1, "shelf": "Tables", "use": "sign", "dyes": ["a2"] },
     "books": { "name": "Book pile", "price": 1, "shelf": "Tables", "use": "read", "dyes": ["b1", "b2"] },
     "table": { "name": "Round table", "price": 2, "shelf": "Tables", "use": "tea", "dyes": ["a2"] },
     "desk": { "name": "Folding desk", "price": 2, "shelf": "Tables", "use": "fold", "dyes": ["a2"] },
@@ -37,8 +43,13 @@
     "vase": { "name": "Flower vase", "price": 1, "shelf": "Living", "use": "smell", "dyes": ["b2"] },
     "bonsai": { "name": "Bonsai", "price": 2, "shelf": "Living", "use": "water", "dyes": ["pot"] },
     "plant": { "name": "Big plant", "price": 2, "shelf": "Living", "use": "water", "dyes": ["pot"] },
+    "windmill": { "name": "Paper windmill", "price": 2, "shelf": "Living", "use": "blow", "dyes": ["a2", "pot"] },
+    "stand": { "name": "Flower stand", "price": 2, "shelf": "Living", "use": "flowers", "dyes": ["wood2"] },
     "fishbowl": { "name": "Fish bowl", "price": 3, "shelf": "Living", "use": "feed", "dyes": ["curtain"] },
     "cat": { "name": "Cat", "price": 5, "shelf": "Living", "use": "pet", "dyes": ["cat", "cat2"] },
+    "clock": { "name": "Tall clock", "price": 4, "shelf": "Living", "use": "time", "dyes": ["b4", "a2"] },
+    "cherry": { "name": "Cherry tree", "price": 5, "shelf": "Living", "use": "shake", "dyes": ["chair2", "b2"] },
+    "rabbit": { "name": "Rabbit", "price": 5, "shelf": "Living", "use": "pet", "dyes": ["cream", "b4"] },
 
     "chimes": { "name": "Wind chimes", "price": 2, "shelf": "Play", "use": "ring", "dyes": ["b2", "chair"] },
     "rug": { "name": "Round rug", "price": 2, "shelf": "Play", "use": "dance", "dyes": ["rug", "rug2"] },
@@ -46,12 +57,21 @@
     "wishtree": { "name": "Wish tree", "price": 3, "shelf": "Play", "use": "wish", "dyes": ["b3"] },
     "sideboard": { "name": "Record player", "price": 4, "shelf": "Play", "use": "music", "dyes": ["shade"] },
     "koto": { "name": "Koto", "price": 5, "shelf": "Play", "use": "koto", "dyes": ["pot"] },
+    "firework": { "name": "Firework box", "price": 3, "shelf": "Play", "use": "firework", "dyes": ["b1"] },
+    "camera": { "name": "Camera", "price": 4, "shelf": "Play", "use": "photo", "dyes": ["b4"] },
+    "seesaw": { "name": "Seesaw", "price": 4, "shelf": "Play", "use": "ride", "dyes": ["a1"], "seats": [[-1.04, 0.74, 0, 1.5708], [1.04, 0.74, 0, -1.5708]] },
+    "theatre": { "name": "Paper theatre", "price": 4, "shelf": "Play", "use": "show", "dyes": ["a2", "b4"] },
+    "telescope": { "name": "Telescope", "price": 5, "shelf": "Play", "use": "stars", "dyes": ["b3"] },
+    "sumo": { "name": "Paper sumo", "price": 5, "shelf": "Play", "use": "sumo", "dyes": ["b3"], "seats": [[-1.02, 0.18, 0, 1.5708], [1.02, 0.18, 0, -1.5708]] },
 
     "board": { "name": "Notice board", "use": "rooms", "dyes": ["a2"] },
-    "torii": { "name": "Gate", "use": "travel", "dyes": ["a2"] }
+    "torii": { "name": "Gate", "use": "travel", "dyes": ["a2"] },
+    "gate": { "name": "Garden gate", "use": "way", "dyes": ["leaf"] },
+    "bed": { "name": "Flower bed", "use": "bed", "dyes": ["a2"] },
+    "blossom": { "name": "Flower lantern", "use": "light", "dyes": ["chair2"] }
   },
   "uses": {
-    "sit": { "verb": "Sit" }, "nap": { "verb": "Nap" }, "rock": { "verb": "Rock" }, "bathe": { "verb": "Soak" }, "light": { "verb": "Light" }, "read": { "verb": "Read" }, "tea": { "verb": "Pour tea" }, "fold": { "verb": "Fold paper" }, "dress": { "verb": "Change look" }, "smell": { "verb": "Smell" }, "water": { "verb": "Water" }, "feed": { "verb": "Feed" }, "pet": { "verb": "Pet" }, "ring": { "verb": "Ring" }, "dance": { "verb": "Dance" }, "drum": { "verb": "Drum" }, "wish": { "verb": "Read wishes" }, "music": { "verb": "Play music" }, "koto": { "verb": "Play" }, "rooms": { "verb": "See all rooms" }, "travel": { "verb": "Travel" }
+    "sit": { "verb": "Sit" }, "nap": { "verb": "Nap" }, "rock": { "verb": "Rock" }, "bathe": { "verb": "Soak" }, "light": { "verb": "Light" }, "read": { "verb": "Read" }, "tea": { "verb": "Pour tea" }, "fold": { "verb": "Fold paper" }, "dress": { "verb": "Change look" }, "smell": { "verb": "Smell" }, "water": { "verb": "Water" }, "feed": { "verb": "Feed" }, "pet": { "verb": "Pet" }, "ring": { "verb": "Ring" }, "dance": { "verb": "Dance" }, "drum": { "verb": "Drum" }, "wish": { "verb": "Read wishes" }, "music": { "verb": "Play music" }, "koto": { "verb": "Play" }, "rooms": { "verb": "See all rooms" }, "travel": { "verb": "Travel" }, "swing": { "verb": "Swing" }, "den": { "verb": "Crawl in" }, "sign": { "verb": "Open" }, "blow": { "verb": "Blow" }, "flowers": { "verb": "See flowers" }, "time": { "verb": "Read the time" }, "shake": { "verb": "Shake" }, "firework": { "verb": "Light one" }, "photo": { "verb": "Take a photo" }, "ride": { "verb": "Ride" }, "show": { "verb": "Put on a play" }, "stars": { "verb": "Look up" }, "sumo": { "verb": "Play" }, "way": { "verb": "Go through" }, "bed": { "verb": "Look" }
   },
   "papers": {
     "rice": { "name": "Rice", "price": 0, "wall": "#f6ead0", "floor": "#cdc27a", "floor2": "#3b6e62", "trim": "#7a5238" },
@@ -69,9 +89,9 @@
   "rooms": {
     "lobby": {
       "name": "The Landing", "size": 9, "deck": true, "doors": 8, "posts": true, "color": "#ffd05c",
-      "things": [["bench", 4.7, 4.7, 0, "", 0], ["bench", 3.2, 6.3, 1, "teal", 0], ["board", 8.05, 3.15, 0, "", 0], ["torii", 8.62, 7.2, 1, "", 0], ["foxlamp", 4.4, 8.45, 0.3, "", 0], ["tealight", 1.0, 8.5, 0, "", 0], ["tealight", 8.5, 5.0, 0, "", 0], ["vase", 0.5, 4.5, 0, "coral", 0], ["bonsai", 0.75, 2.25, 1, "", 0], ["vase", 4.5, 0.5, 0, "sky", 0]],
-      "folk": [{ "name": "Postie", "seed": 412, "at": [4.2, 2.9, 0.8], "lines": ["Each door leads to someone's room. If the lamp over it is lit, they are home.", "Paper cranes land here now and then. Catch one and it is yours to spend.", "Letters go by the door of your room. One a day, and I never miss.", "Out of paper? Your folding desk has one good sheet in it every day.", "Give someone a crane. It costs you nothing and they get to keep it."] }],
-      "cranes": [[2.6, 4.0], [6.6, 5.6], [5.0, 7.6], [6.9, 8.1], [6.4, 3.7], [1.6, 6.9]]
+      "things": [["bench", 4.7, 4.7, 0, "", 0], ["bench", 3.2, 6.3, 1, "teal", 0], ["board", 8.05, 3.15, 0, "", 0], ["torii", 8.62, 7.2, 1, "", 0], ["foxlamp", 4.4, 8.45, 0.3, "", 0], ["tealight", 1.0, 8.5, 0, "", 0], ["tealight", 8.5, 5.0, 0, "", 0], ["vase", 0.5, 4.5, 0, "coral", 0], ["bonsai", 0.75, 2.25, 1, "", 0], ["vase", 4.5, 0.5, 0, "sky", 0], ["gate", 2.55, 8.6, 2, "", 0]],
+      "folk": [{ "name": "Postie", "seed": 412, "at": [4.2, 2.9, 0.8], "lines": ["Each door leads to someone's room. If the lamp over it is lit, they are home.", "Paper cranes land here now and then. Catch one and it is yours to spend.", "Letters go by the door of your room. One a day, and I never miss.", "Out of paper? Your folding desk has one good sheet in it every day.", "Give someone a crane. It costs you nothing and they get to keep it.", "There is a flower by every door. Visit someone and you may pick it.", "The leafy gate goes to the Paper Garden. Mind the rabbit."] }],
+      "cranes": [[2.6, 4.0], [6.6, 5.6], [5.0, 7.6], [6.9, 8.1], [6.4, 3.7], [1.8, 5.6]]
     },
     "tea": {
       "name": "Moss Tea House", "size": 9, "paper": "moss", "color": "#82c469", "light": "real",
@@ -87,6 +107,12 @@
       "name": "Moon Deck", "size": 7, "deck": true, "exit": true, "posts": true, "color": "#7cc3e6", "light": "night",
       "things": [["moonlamp", 0.9, 1.0, 0, "", 0], ["moonlamp", 6.15, 1.1, 0, "", 0], ["tub", 5.5, 3.4, 0, "", 0], ["futon", 1.15, 3.6, 0, "indigo", 8], ["wishtree", 1.0, 6.1, 0, "", 0], ["zabuton", 3.2, 3.6, 0, "indigo", 8], ["zabuton", 4.0, 4.9, 2.5, "lilac", 8], ["zabuton", 2.7, 5.3, 1, "sky", 8], ["tealight", 3.35, 4.5, 0, "", 0], ["tealight", 6.5, 5.2, 0, "", 0], ["foxlamp", 5.9, 6.2, 2.6, "", 0]],
       "folk": [{ "name": "Old Lune", "seed": 2024, "seat": ["zabuton", 0], "lines": ["It is always night here. I asked it to stay.", "Tie a wish to the bamboo. Everyone who comes can read it.", "The third star from the left is mine. I have never told anyone that."] }]
+    },
+    "garden": {
+      "name": "The Paper Garden", "size": 9, "deck": true, "garden": true, "exit": true, "color": "#8fdc7a", "light": "real",
+      "things": [["bed", 5.48, 2.39, 0, "", 0], ["bed", 6.86, 3.77, 0, "", 1], ["bed", 6.86, 5.73, 0, "", 2], ["bed", 5.48, 7.11, 0, "", 3], ["bed", 3.52, 7.11, 0, "", 4], ["bed", 2.14, 5.73, 0, "", 5], ["bed", 2.14, 3.77, 0, "", 6], ["bed", 3.52, 2.39, 0, "", 7],
+        ["picnic", 4.5, 4.75, 0, "", 0], ["cherry", 0.95, 1.0, 0, "", 0], ["swing", 0.82, 4.45, 1, "", 0], ["hammock", 0.75, 7.35, 0, "", 0], ["festoon", 4.4, 8.6, 0, "", 0], ["seesaw", 7.35, 8.3, 0, "", 0], ["sumo", 7.5, 0.85, 0, "", 0], ["camera", 8.4, 4.4, 3, "", 0], ["windmill", 0.5, 2.55, 1, "", 0], ["rabbit", 8.35, 6.2, 3.4, "", 0], ["tealight", 2.55, 0.5, 0, "", 0], ["tealight", 6.1, 8.75, 0, "", 0]],
+      "folk": [{ "name": "Fern", "seed": 99, "at": [3.15, 1.25, 0.9], "keeper": true, "lines": ["Eight beds, eight flowers. A bed opens when somebody who has found that flower walks in.", "I grow two of them myself each day. The rest is up to all of you.", "When all eight are open, there is an origami in it for everyone standing here.", "Flowers grow by people's doors. A different one each day. So go and knock."] }, { "name": "Pip", "seed": 60606, "seat": ["picnic", 1], "lines": ["I came for the dumplings.", "Two on the seesaw is better than one. I have tried both.", "Tap when the ring meets the line. That is all there is to sumo."] }]
     }
   },
   "wishes": [
@@ -103,7 +129,32 @@
     { "id": "wish", "text": "Tie a wish to the bamboo", "where": "Moon Deck" },
     { "id": "nap", "text": "Take a nap", "where": "your room" },
     { "id": "water", "text": "Water a plant", "where": "your room" },
-    { "id": "smell", "text": "Smell some flowers", "where": "The Landing" }
+    { "id": "smell", "text": "Smell some flowers", "where": "The Landing" },
+    { "id": "picnic", "text": "Sit down for a picnic", "where": "the Paper Garden" },
+    { "id": "swing", "text": "Go on the swing", "where": "the Paper Garden" },
+    { "id": "shake", "text": "Shake the cherry tree", "where": "the Paper Garden" },
+    { "id": "sumo", "text": "Finish a game of paper sumo", "where": "the Paper Garden" },
+    { "id": "photo", "text": "Take a photograph", "where": "the Paper Garden" },
+    { "id": "rabbit", "text": "Pet a rabbit", "where": "the Paper Garden" }
+  ],
+  "flowers": [
+    { "name": "Poppy", "a": "#f4522f", "b": "#ff8a5a", "c": "#ffd36b" }, { "name": "Iris", "a": "#6258d8", "b": "#a89cf2", "c": "#ffd05c" }, { "name": "Sunflower", "a": "#ffb92e", "b": "#ffdb66", "c": "#7a4326" }, { "name": "Bluebell", "a": "#5b9be8", "b": "#93c3f7", "c": "#fff0c0" },
+    { "name": "Peony", "a": "#ff8fb0", "b": "#ffc2d2", "c": "#ffe08a" }, { "name": "Lily", "a": "#fff1dc", "b": "#ffd4b4", "c": "#f09a3a" }, { "name": "Thistle", "a": "#b257c4", "b": "#dc93e4", "c": "#f6cdf0" }, { "name": "Camellia", "a": "#d62f55", "b": "#ef6580", "c": "#ffd36b" }
+  ],
+  "plays": [
+    { "name": "The Lantern Boat", "lines": ["The moon came down to the river to look at itself.", "By morning it had floated past two hills and one umbrella.", "Somebody took it in and hung it by the door. That is why the house is never dark."] },
+    { "name": "Two Umbrellas", "lines": ["It rained on the river all night and nobody was there to get wet.", "Two umbrellas came out to see. It had stopped, so they stood about.", "They went home together in the end. It seemed a waste not to."] },
+    { "name": "The Long Way Home", "lines": ["A little boat set off for the moon and missed.", "It asked the hills the way. The hills had never been anywhere.", "So it went home, and there was a light on. It had been the right way all along."] },
+    { "name": "A Quiet Star", "lines": ["One star fell in the river. It did not make a splash.", "The sun asked everyone on the hill. Nobody liked to say.", "That night there was one more window lit than before."] }
+  ],
+  "sky": [
+    { "name": "The Crane", "stars": [[-0.62, 0.20], [-0.30, 0.02], [0.02, -0.06], [0.30, 0.16], [0.62, 0.46], [0.10, -0.46], [0.34, -0.36]], "lines": [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6]], "tale": "She points at the nearest pond. Nobody has checked." },
+    { "name": "The Kettle", "stars": [[-0.36, -0.36], [0.30, -0.36], [0.42, 0.10], [-0.44, 0.10], [0.70, 0.34], [-0.10, 0.46], [-0.02, 0.14]], "lines": [[0, 1], [1, 2], [2, 3], [3, 0], [2, 4], [6, 5]], "tale": "It has been about to boil for four thousand years." },
+    { "name": "The Cat", "stars": [[-0.46, 0.42], [-0.30, 0.14], [0.04, 0.12], [0.20, 0.42], [0.18, -0.20], [-0.40, -0.22], [0.56, -0.42], [0.70, -0.10]], "lines": [[0, 1], [1, 2], [2, 3], [2, 4], [1, 5], [5, 4], [4, 6], [6, 7]], "tale": "She only comes out when she feels like it." },
+    { "name": "The Boat", "stars": [[-0.60, -0.14], [-0.34, -0.44], [0.36, -0.44], [0.62, -0.12], [0.02, -0.12], [0.04, 0.54], [0.42, 0.06]], "lines": [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 4]], "tale": "Sailors steer by it, and end up here." },
+    { "name": "The Umbrella", "stars": [[-0.62, 0.06], [-0.34, 0.40], [0.02, 0.52], [0.38, 0.38], [0.62, 0.02], [0.02, 0.08], [0.02, -0.44], [0.20, -0.54]], "lines": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [2, 6], [6, 7]], "tale": "If you can see it, it is not raining. Very reliable." },
+    { "name": "The Fox", "stars": [[-0.56, 0.44], [-0.40, 0.06], [-0.10, -0.12], [0.28, -0.08], [0.60, 0.20], [0.70, 0.50], [-0.16, -0.46], [0.30, -0.44]], "lines": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [3, 7]], "tale": "Look away and it moves. Look back and it has not." },
+    { "name": "The Lantern", "stars": [[0.0, 0.58], [-0.30, 0.32], [0.30, 0.32], [-0.42, -0.04], [0.42, -0.04], [-0.24, -0.40], [0.24, -0.40], [0.0, -0.62]], "lines": [[0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 6], [5, 6], [1, 2]], "tale": "The first one anybody hung up. It has never gone out." }
   ],
   "letters": [
     "The pond is quiet today. I folded this from the last page of a very long book.",
@@ -141,5 +192,5 @@
   "songs": [
     { "name": "Slow River", "file": "song1", "seconds": 48 }, { "name": "Kettle Waltz", "file": "song2", "seconds": 48 }, { "name": "Fireflies", "file": "song3", "seconds": 48 }
   ],
-  "guest": ["Lovely light in here.", "I will only stay a minute. Or an hour.", "Your floor is very clean. Is that on purpose?", "I came for the seat. I stayed for the seat.", "Is that lamp new? It suits you.", "I like how the corner feels.", "Nobody tell Postie I am here."]
+  "guest": ["Lovely light in here.", "I will only stay a minute. Or an hour.", "Your floor is very clean. Is that on purpose?", "I came for the seat. I stayed for the seat.", "Is that lamp new? It suits you.", "I like how the corner feels.", "Nobody tell Postie I am here.", "Good chair, this. I would know."]
 }

@@ -8,6 +8,7 @@ signal sat(t: Thing, i: int)
 signal act_ended
 signal stepped(a: Actor)
 signal door(i: int)
+signal thud(t: Thing)
 
 const SPEED := 2.35
 const BULBS := ["persimmon", "butter", "rose", "mint", "honey", "lilac", "coral", "butter"]
@@ -15,6 +16,8 @@ const STRIPS := ["rice", "blush", "butter", "mint", "sky", "lilac"]
 const ID_DOOR := 86
 const ID_CRANE := 87
 const ID_LETTER := 88
+const ID_POT := 90
+const ID_FLASH := 91
 const ID_HOUSE := 100
 const ID_FOLK := 130
 const NOWHERE := Vector2(INF, INF)
@@ -52,6 +55,13 @@ class Thing:
 	var node: MeshInstance3D
 	var bloom: MeshInstance3D
 	var strips: Array[MeshInstance3D] = []
+	var parts: Array[MeshInstance3D] = [] ## pieces of it that move by themselves
+	var blooms := {}                     ## flowers standing on it
+	var up := 0.          ## how far a garden bed has come up
+	var game := {}        ## a sumo match: pos, at, push, t0, lost, fall
+	var line := -1        ## which line of which play the theatre is on
+	var card := 1.        ## how far its card has slid in
+	var busy := 0         ## fireworks and cameras: not again before this moment
 
 class Actor:
 	var f: Folk
@@ -153,6 +163,12 @@ var _pond := []
 var _extra := {}
 var _tints := {}
 var _here: Node3D
+var flower := {}        ## by the door: kind, pid, mine, picked, x, z, go
+var flashes: Array = [] ## fireworks lighting the room: at, k, col, i
+var bloom := 0          ## which garden beds are open
+var focus: Thing        ## the camera leans in on this
+var _near := 1.
+var _want := Vector2()
 
 static func ease_to(a: float, b: float, k: float) -> float: return a + (b - a) * (1. - exp(-k))
 static func wrap_angle(a: float) -> float: return wrapf(a, -PI, PI)
@@ -199,6 +215,10 @@ func enter(r: Dictionary, from: String) -> void:
 	letter = {}
 	song = {}
 	hint = {}
+	flower = {}
+	flashes = []
+	bloom = 0
+	focus = null
 	dooropen = 0.
 	_build()
 	var i := 0
@@ -222,6 +242,13 @@ func enter(r: Dictionary, from: String) -> void:
 		me.through = false
 		me.next = Callable()
 		me.path = [p]
+		if str(room.get("id", "")).begins_with("home:"):
+			var inside_ := Vector2(n / 2., .5)
+			for q: Vector2 in ([] if room.get("mine", false) else [Vector2(.9, .95), Vector2(1.5, 1.9)]) + [Vector2(-1.7, 1.7), Vector2(-1.2, 2.3), Vector2(.9, 2.5)]:
+				var beside := q + Vector2(n / 2. + randf() * .4, randf() * .25)
+				if blocked(beside) or not clear(inside_, beside): continue
+				me.path = [inside_, beside] # you stop to one side, not in front of the flower or the letter
+				break
 		me.yaw = atan2(p.x - me.x, p.y - me.z)
 		if me.act != "": me.do("")
 		me.f.fold(.25)
@@ -233,6 +260,9 @@ func arrival(from: String) -> Array:
 			if houses[i] and houses[i].info.get("id") == from:
 				var h := house_at(i)
 				return [h[0] - h[1] * .4, h[0] + h[1] * .9]
+		if from == "garden":
+			for t in things:
+				if t.info.use == "way": return [Vector2(t.tx, t.tz), Vector2(t.tx, t.tz) + Vector2(sin(t.yaw), cos(t.yaw)) * 1.25]
 		return [Vector2(n - .5, 7.2 / 9. * n), Vector2(n - 2., 7.2 / 9. * n)]
 	return [Vector2(n / 2., -.62), Vector2(n / 2., 1.25)]
 
@@ -259,7 +289,7 @@ func make_way() -> void:
 
 func _build() -> void:
 	if room.get("deck"):
-		_shell.deck = _piece("w:deck%d" % n)
+		_shell.deck = _piece("w:garden%d" % n if room.get("garden") else "w:deck%d" % n)
 		if room.get("posts"): _shell.posts = _piece("w:posts%d" % n)
 		if room.get("doors"): _shell.pier = _piece("w:pier%d" % n)
 		if room.get("exit"): _shell.pier = _piece("w:step%d" % n)
@@ -289,9 +319,10 @@ func set_houses(list: Array) -> void:
 		if houses[i] == null:
 			var h := House.new()
 			h.lit = 1. if info.on else 0.
-			h.node = _piece("w:house")
-			for s in 2: h.panels.append(_piece("w:hpanel"))
-			h.lamp = _piece("w:hlamp")
+			h.node = _piece("thing:gate" if room.get("garden") else "w:house")
+			if not room.get("garden"):
+				for s in 2: h.panels.append(_piece("w:hpanel"))
+				h.lamp = _piece("w:hlamp")
 			houses[i] = h
 		houses[i].info = info
 
@@ -323,12 +354,13 @@ func make(l: Array) -> Thing:
 	t.grow = int(l[7]) if l.size() > 7 else 5
 	t.wet = l[8] if l.size() > 8 else ""
 	t.size = tall(t.kind, t.grow)
+	if t.d.tips: t.swing = t.d.sway * (1. if t.id % 2 else -1.)
 	t.node = _piece("thing:" + t.kind)
 	things.append(t)
 	return t
 
 func _lose(t: Thing) -> void:
-	for m: Node in [t.node, t.bloom] + t.strips: if m: m.queue_free()
+	for m: Node in [t.node, t.bloom] + t.strips + t.parts + t.blooms.values(): if m: m.queue_free()
 	Paint.drop(t.row)
 	t.row = 0
 
@@ -362,7 +394,8 @@ func relist(list: Array) -> void:
 			if a.goal.get("t") == o: a.goal.t = t
 			if a.arc.has("on") and a.arc.on.get("t") == o: a.arc.on.t = t
 		if sel == o: sel = t
-		for k in ["x", "z", "y", "vy", "yaw", "open", "vo", "wait", "lit", "swing", "vs", "glow", "size", "id"]: t.set(k, o.get(k))
+		if focus == o: focus = t
+		for k in ["x", "z", "y", "vy", "yaw", "open", "vo", "wait", "lit", "swing", "vs", "glow", "size", "id", "up", "game", "line", "card", "busy"]: t.set(k, o.get(k))
 		if song.get("t") == o: song.t = t
 		_lose(o)
 	for o: Thing in old: if o: _lose(o)
@@ -414,6 +447,35 @@ func model(t: Thing) -> Transform3D:
 	var w := pow(1. / maxf(.35, t.open), .35) * t.size
 	var m := Transform3D(Vector3(c * w, 0, -s * w), Vector3(t.lx, t.open * t.size, t.lz), Vector3(s * w, 0, c * w), Vector3(t.x, t.y, t.z))
 	return m * Folk.rx(t.swing) if t.d.rocks else m * Folk.rx(t.swing * .3) if t.kind == "chimes" else m
+
+## Where a moving piece is just now: turned about its own point.
+func part(t: Thing, p: Dictionary, m: Transform3D) -> Transform3D:
+	var c := 0. if calm else clock
+	var g := t.game
+	m *= Folk.move(p.at[0], p.at[1], p.at[2])
+	match p.how:
+		"swing": return m * Folk.rx(t.swing)
+		"sway", "tip", "spin": return m * Folk.rz(t.swing)
+		"pendulum": return m * Folk.rz(sin(c * PI) * .11)
+		"hour", "minute":
+			var d := Time.get_time_dict_from_system()
+			var mins: float = d.minute + d.second / 60.
+			return m * Folk.rz(-TAU * ((int(d.hour) % 12 + mins / 60.) / 12. if p.how == "hour" else mins / 60.))
+		"card": return m * Folk.move(0, pow(1. - minf(1., t.card), 3.) * .62, 0)
+		"sumo":
+			var side := int(p.side)
+			var s := 1. if side else -1.
+			var on: bool = not g.is_empty() and not g.has("lost")
+			var f: float = minf(1., g.fall) if g.get("lost", -1) == side else 0.
+			var x: float = s * .115 + g.get("at", 0.) * .024 - s * (g.push[side] if g.has("push") else 0.) * .05 + s * f * .36
+			return m * Folk.move(x, -.36 * f * f + sin(f * PI) * .16, f * .05) * Folk.rz(-s * 1.45 * f + (sin(c * 8. + side * 2.) * .07 if on else 0.) + (sin(c * 9.) * .12 if g.get("lost", -1) == 1 - side else 0.))
+	return m
+## A point on whichever piece of it you sit on.
+func carried(t: Thing, p: Vector3) -> Vector3:
+	var m := model(t)
+	if not (t.d.hangs or t.d.tips) or t.d.parts.is_empty(): return m * p
+	var q: Dictionary = t.d.parts[0]
+	return part(t, q, m) * (p - Vector3(q.at[0], q.at[1], q.at[2]))
 
 # ---------- walking, on a grid of four cells to the metre
 func blocked(p: Vector2, pad := .17) -> bool:
@@ -498,7 +560,7 @@ func route(from: Vector2, to: Vector2) -> Array:
 # ---------- seats
 func seat(t: Thing, i: int) -> Dictionary:
 	var s: Array = t.info.seats[i]
-	var p := model(t) * Vector3(s[0], s[1], s[2])
+	var p := carried(t, Vector3(s[0], s[1], s[2]))
 	var c := cos(t.q * PI / 2)
 	var q := sin(t.q * PI / 2)
 	var fx: float = s[4] if s.size() > 4 else s[0]
@@ -676,6 +738,7 @@ func live(a: Actor, dt: float) -> void:
 			if not s.is_empty():
 				r.on.t.vo = 0. if calm else -1.6
 				if r.on.t.d.rocks: r.on.t.vs += 1.1
+				elif r.on.t.d.hangs: r.on.t.vs += r.on.t.d.sway * 5.
 			else: a.y = 0.
 			var next := a.next
 			a.next = Callable()
@@ -753,7 +816,10 @@ func live(a: Actor, dt: float) -> void:
 	f.bow = ease_to(f.bow, 1. if a.bowing > .3 else 0., dt * 9)
 	f.reach = ease_to(f.reach, 1. if a.reaching > 0 or a.act in ["koto", "drum"] else 0., dt * 11)
 	f.dance = ease_to(f.dance, 1. - f.walk if a.act == "dance" else 0., dt * 7)
-	f.lean = a.on.t.swing if not a.on.is_empty() and a.on.t.d.rocks else 0.
+	f.lean = 0.
+	if not a.on.is_empty() and f.lie < .5:
+		var t: Thing = a.on.t
+		f.lean = t.swing if t.d.rocks or t.d.hangs else t.swing * (1. if a.on.i else -1.) if t.d.tips else 0.
 	var near: Actor
 	var best := 2.6
 	for o in people:
@@ -832,8 +898,11 @@ func step(dt: float) -> void:
 		t.lit = minf(1., t.lit + dt * 1.7)
 		t.glow = ease_to(t.glow, 0. if t.off else 1., dt * 10)
 		t.size = ease_to(t.size, tall(t.kind, t.grow), dt * 3)
-		var ride: bool = t.d.rocks and people.any(func(a: Actor) -> bool: return a.on.get("t") == t and a.arc.is_empty())
-		if ride and not calm and absf(t.swing) < .10: t.vs += (-1. if t.vs < 0 else 1.) * dt * 1.1
+		_moving(t, dt)
+		if not (t.d.rocks or t.d.hangs or t.kind == "chimes"): continue
+		var amp: float = t.d.sway
+		var ride: bool = t.kind != "chimes" and people.any(func(a: Actor) -> bool: return a.on.get("t") == t and a.arc.is_empty())
+		if ride and not calm and absf(t.swing) < amp: t.vs += (-1. if t.vs < 0 else 1.) * dt * 11. * amp
 		t.vs += (-t.swing * (90. if t.kind == "chimes" else 7.5) - t.vs * (.35 if ride else 1.4)) * dt
 		t.swing += t.vs * dt
 		if calm:
@@ -848,6 +917,9 @@ func step(dt: float) -> void:
 		var w := house_at(i)
 		h.open = ease_to(h.open, 1. if by.call(w[0] + w[1] * .1, .85) else 0., dt * 8)
 		h.lit = ease_to(h.lit, 1. if h.info.on else 0., dt * 4)
+	if flower.get("go", 1.) < 1.: flower.go = minf(1., flower.go + dt * 1.6)
+	for f: Dictionary in flashes: f.k -= dt * 1.5
+	flashes = flashes.filter(func(f: Dictionary) -> bool: return f.k > 0)
 	if not hint.is_empty():
 		hint.t -= dt * 1.6
 		if hint.t <= 0: hint = {}
@@ -860,21 +932,55 @@ func step(dt: float) -> void:
 		letter.go += dt * 2.5
 		if letter.go > 1: letter = {}
 
+## Things that move in their own way: seesaws, windmills, paper wrestlers, the flowers coming up.
+func _moving(t: Thing, dt: float) -> void:
+	if t.d.tips:
+		var on := [0, 1].map(func(i: int) -> bool: return people.any(func(a: Actor) -> bool: return a.on.get("t") == t and a.on.i == i and a.arc.is_empty()))
+		var most: float = t.d.sway
+		var to: float = (0. if calm else most * (1. if sin(clock * 2.5) > 0 else -1.)) if on[0] and on[1] else most if on[0] else -most if on[1] else (-most if t.swing < 0 else most)
+		t.vs += ((to - t.swing) * 34. - t.vs * 6.5) * dt
+		t.swing += t.vs * dt
+		if absf(t.swing) > most:
+			t.swing = signf(t.swing) * most
+			if absf(t.vs) > .6 and (on[0] or on[1]): thud.emit(t)
+			t.vs *= -.25
+	match t.kind:
+		"windmill":
+			t.vs = ease_to(t.vs, 0. if calm else .55 + .35 * sin(clock * .4 + t.id), dt * .55)
+			t.swing = fmod(t.swing + t.vs * dt, TAU)
+		"bed": t.up = ease_to(t.up, float(bloom >> t.pat & 1), dt * (99. if calm else 2.2))
+		"theatre": t.card = minf(1., t.card + dt * 2.6)
+		"sumo":
+			var g := t.game
+			if g.is_empty(): return
+			g.at = ease_to(g.at, g.pos, dt * 9)
+			for i in 2: g.push[i] = maxf(0, g.push[i] - dt * 4.)
+			if g.has("lost"): g.fall = minf(1., g.fall + dt * 2.2)
+
 # ---------- the camera: straight lines, no perspective
 const TILT := 33. * PI / 180.
 func frame(ar: Rect2) -> void:
 	area = ar
 	var k := 1.03 if room.get("doors") else 1.
-	ppu = minf(ar.size.x / (n * 1.53 * k), ar.size.y / (n * 1.02 + 2.75)) * zoom
-	var f := minf(1., (zoom - 1.) * 1.6)
+	var z := _zoom_now()
+	_want = ar.position + ar.size * Vector2(.5, .515)
+	if not settled:
+		_near = z
+		mid = _want
+	ppu = minf(ar.size.x / (n * 1.53 * k), ar.size.y / (n * 1.02 + 2.75)) * _near
+	var f := minf(1., (z - 1.) * 1.6)
 	var c := n / 2.
-	aim = Vector3(lerpf(c, me.x if me else c, f), lerpf(1.15 if room.get("deck") else 1.72, .8, f), lerpf(c, me.z if me else c, f))
+	var at := Vector2(focus.x, focus.z) if focus else me.at() if me else Vector2(c, c)
+	aim = Vector3(lerpf(c, at.x, f), lerpf(1.15 if room.get("deck") else 1.72, .8, f), lerpf(c, at.y, f))
 	if not settled:
 		target = aim
 		settled = true
-	mid = ar.position + ar.size * Vector2(.5, .515)
+func _zoom_now() -> float: return maxf(zoom, 3.7) if focus else zoom
 func follow(dt: float) -> void:
 	frame(area)
+	var k := dt * (99. if calm else 9.)
+	_near = ease_to(_near, _zoom_now(), k)
+	mid = mid.lerp(_want, 1. - exp(-k))
 	target = target.lerp(aim, 1. - exp(-dt * 6.))
 func axis_right() -> Vector3: return Vector3(cos(yaw), 0, -sin(yaw))
 func axis_up() -> Vector3: return Vector3(-sin(yaw) * sin(TILT), cos(TILT), -cos(yaw) * sin(TILT))
@@ -934,6 +1040,8 @@ func draw(sky: Dictionary) -> void:
 	_draw_houses(lamp)
 	_draw_crane(lamp)
 	_draw_letter(lamp)
+	_draw_pot(lamp)
+	for f: Dictionary in flashes: _lamp(f.at, f.k * f.k * 5.4, f.col, ID_FLASH + f.i)
 	var ring: MeshInstance3D = _extra.ring
 	ring.visible = not hint.is_empty() and not calm
 	if ring.visible:
@@ -977,6 +1085,10 @@ func _float(m: MeshInstance3D, at: Vector3, s: float, turn: float, id: int, powe
 	_lamp(b, p * .5, col, id)
 
 func _dress(t: Thing) -> void:
+	if t.kind == "bed": # its number is a kind of flower, not a print
+		if t.worn == "": _tell(t.node, "body", Vector4(t.d.R, .105, .5, 0))
+		t.worn = "bed"
+		return
 	if t.worn == t.dye + "." + str(t.pat): return
 	t.worn = t.dye + "." + str(t.pat)
 	if t.dye == "":
@@ -988,7 +1100,7 @@ func _dress(t: Thing) -> void:
 		if t.info.dyes.size() > 1: over[_k(t.info.dyes[1])] = Paint.shade(c, .22)
 		t.row = Paint.like_room(over, t.row)
 	var far: float = t.d.R
-	for m: MeshInstance3D in [t.node, t.bloom]:
+	for m: MeshInstance3D in [t.node, t.bloom] + t.parts:
 		if not m: continue
 		_tell(m, "body", Vector4(far, .105, .5, t.row))
 		_tell(m, "prints", Vector4(t.pat, _k(t.info.dyes[0]), 0, -1))
@@ -1001,6 +1113,9 @@ func _draw_thing(t: Thing, lamp: float) -> void:
 	elif not blooms and t.bloom:
 		t.bloom.queue_free()
 		t.bloom = null
+	if t.parts.size() < t.d.parts.size():
+		for p: Dictionary in t.d.parts: t.parts.append(_piece("thing:" + ("card0" if p.how == "card" else p.mesh)))
+		t.worn = "?"
 	_dress(t)
 	var m := model(t)
 	var slot: String = t.info.dyes[0]
@@ -1008,19 +1123,33 @@ func _draw_thing(t: Thing, lamp: float) -> void:
 	var c := Paint.colour(t.row, _k(lit_slot))
 	var pc := Paint.print_on(Paint.colour(t.row, _k(slot)))
 	var breath: float = 0. if calm else sin(clock * 1.7) * .016 if t.d.breathes else absf(sin(clock * 4.2)) * .012 if song.get("t") == t else 0.
-	var glow: float = lamp * t.d.glow * flicker(t.lit) * t.glow * (1. if calm else 1. + .03 * sin(clock * 2.1 + t.id * 2.7))
+	var glow: float = (lamp + (.25 if not t.game.is_empty() and not t.game.has("lost") else 0.)) * t.d.glow * flicker(t.lit) * t.glow * (1. if calm else 1. + .03 * sin(clock * 2.1 + t.id * 2.7))
 	var picked := .5 + .2 * sin(clock * 5.) if sel == t and editing else 0.
 	var bad: bool = drag.get("t") == t and drag.moved and not drag.ok
 	var power := maxf(glow, maxf(picked, .8 if bad else 0.))
 	var at: Vector3 = m * Vector3(t.d.bulb[0], t.d.bulb[1], t.d.bulb[2]) if t.d.bulb else m * Vector3(0, t.d.tall * .4, 0) if power > 0 else Vector3(0, -99, 0)
 	var flame := Vector3(2.2, .5, .4) if bad else Vector3(1.75, 1.42, 1.)
-	for q: MeshInstance3D in [t.node, t.bloom]:
+	if t.kind == "bed": return _draw_bed(t, m, lamp)
+	for i in t.parts.size():
+		var p: Dictionary = t.d.parts[i]
+		if p.how == "card": t.parts[i].mesh = Bank.shape("thing:card%d" % (maxi(0, t.line) % 3))
+		t.parts[i].transform = part(t, p, m)
+	for q: MeshInstance3D in [t.node, t.bloom] + t.parts:
 		if not q: continue
-		q.transform = m
+		if not q in t.parts: q.transform = m
 		_tell(q, "bulb", Vector4(at.x, at.y, at.z, power))
 		_tell(q, "print_col", Vector4(pc.r, pc.g, pc.b, t.id))
 		_tell(q, "tint", Vector4(flame.x, flame.y, flame.z, breath if q == t.node else 0.))
 	if t.d.bulb and not bad and glow > .003: _lamp(at, glow, c, t.id, flame)
+	if t.kind == "stand":
+		for i in Rules.KINDS:
+			var has: bool = int(room.get("flowers", 0)) >> i & 1
+			if has and not t.blooms.has(i): t.blooms[i] = _flower("thing:flower%d" % i, i, t.id, .4)
+			if not t.blooms.has(i): continue
+			var s: Array = Bank.data.potSpots[i]
+			t.blooms[i].visible = has
+			t.blooms[i].transform = m * Folk.move(s[0], s[1] + .13, s[2]) * Folk.ry(i * 1.9) * Folk.size(.86)
+			_tell(t.blooms[i], "bulb", Vector4(at.x, at.y, at.z, power))
 	if t.kind == "wishtree":
 		var notes: Array = (room.get("notes", []) as Array).slice(-12)
 		while t.strips.size() < notes.size():
@@ -1031,6 +1160,52 @@ func _draw_thing(t: Thing, lamp: float) -> void:
 		for i in notes.size():
 			var w: Array = Bank.data.wishSpots[i]
 			t.strips[i].transform = m * Folk.move(w[0], w[1], w[2]) * Folk.ry(w[3] + (0. if calm else sin(clock * .8 + i) * .5)) * Folk.rx(0. if calm else sin(clock * 1.4 + i * 2.) * .09)
+
+## One flower, in the colours of its kind.
+func _flower(shape: String, kind: int, id: int, far: float) -> MeshInstance3D:
+	var key := "flower%d" % kind
+	if not _tints.has(key):
+		var f: Dictionary = Bank.game.flowers[kind]
+		_tints[key] = Paint.like_room({_k("a2"): Color(f.a as String), _k("chair2"): Color(f.b as String), _k("a1"): Color(f.c as String)})
+	var m := _piece(shape)
+	_tell(m, "body", Vector4(far, .105, 1, _tints[key]))
+	_tell(m, "print_col", Vector4(1, 1, 1, id))
+	return m
+func _draw_bed(t: Thing, m: Transform3D, lamp: float) -> void:
+	var k := t.up
+	if not t.blooms.has(0): t.blooms[0] = _flower("thing:bed%d" % t.pat, t.pat, t.id, t.d.R)
+	var at := m * Vector3(t.d.bulb[0], t.d.bulb[1], t.d.bulb[2])
+	var glow := (.10 + lamp) * k
+	t.node.transform = m
+	t.blooms[0].visible = k > .02
+	t.blooms[0].transform = m * Folk.move(0, .19 * (1. - k), 0) * Folk.rz(0. if calm else sin(clock * 1.1 + t.id) * .018) * Folk.size(.5 + .5 * k, maxf(k, .001), .5 + .5 * k)
+	_tell(t.node, "print_col", Vector4(1, 1, 1, t.id))
+	for q: MeshInstance3D in [t.node, t.blooms[0]]: _tell(q, "bulb", Vector4(at.x, at.y, at.z, glow))
+	_lamp(at, glow * .8 * lamp, Color(Bank.game.flowers[t.pat].a as String), t.id)
+
+## The flower by the door.
+func _draw_pot(lamp: float) -> void:
+	if flower.is_empty():
+		for k in ["pot", "stem"]: if _extra.has(k): _extra[k].visible = false
+		return
+	var f := flower
+	if _extra.get("stemkind") != f.kind:
+		if _extra.has("stem"): _extra.stem.queue_free()
+		_extra.stem = _flower("thing:flower%d" % f.kind, f.kind, ID_POT, .42)
+		_extra.stemkind = f.kind
+	if not _extra.has("pot"):
+		_extra.pot = _piece("thing:doorpot")
+		_tell(_extra.pot, "body", Vector4(.42, .105, 1, 0))
+		_tell(_extra.pot, "print_col", Vector4(1, 1, 1, ID_POT))
+	var m := Folk.move(f.x, 0, f.z) * Folk.size(1.12)
+	var g: float = f.get("go", 0.)
+	_extra.pot.visible = true
+	_extra.pot.transform = m
+	_extra.stem.visible = not f.picked or (g > 0 and g < 1)
+	_extra.stem.transform = m * Folk.move(0, .15 + g * g * 1.3, 0) * Folk.ry(.8 + g * 5.) * Folk.rz(0. if calm else sin(clock * 1.6) * .05) * Folk.size(maxf(.001, 1.06 * (1. - pow(g, 4.))))
+	var glow: float = 0. if f.picked else (.25 if f.mine else .5 + .22 * sin(clock * 2.4)) * (.35 + lamp * .8)
+	for k in ["pot", "stem"]: _tell(_extra[k], "bulb", Vector4(f.x, .55, f.z, glow))
+	_lamp(Vector3(f.x, .55, f.z), glow * .6, Color(Bank.game.flowers[f.kind].a as String), ID_POT)
 
 func _draw_crane(lamp: float) -> void:
 	if crane.is_empty():
@@ -1080,6 +1255,17 @@ func _draw_houses(lamp: float) -> void:
 	for i in houses.size():
 		var h := houses[i]
 		if not h: continue
+		if room.get("garden"): # the way out of the garden is an arch
+			var d: Dictionary = Bank.data.things.gate
+			var gm := Folk.move(n / 2., 0, -.34)
+			var ga := gm * Vector3(d.bulb[0], d.bulb[1], d.bulb[2])
+			var gg: float = (.12 + lamp) * d.glow
+			h.node.transform = gm
+			_tell(h.node, "body", Vector4(d.R, .105, 1, 0))
+			_tell(h.node, "print_col", Vector4(1, 1, 1, ID_HOUSE))
+			_tell(h.node, "bulb", Vector4(ga.x, ga.y, ga.z, gg))
+			_lamp(ga, gg, Color("#ffd98a"), ID_HOUSE)
+			continue
 		var w := house_at(i)
 		var id := ID_HOUSE + i
 		var empty: bool = h.info.get("empty", false)
@@ -1118,11 +1304,12 @@ func hit(s: Vector2) -> Dictionary:
 	var out := {}
 	var tries := []
 	if not editing: for a in people: for k: String in a.f.node: if not k in ["cheeks", "mouth"]: tries.append([a.f.node[k], {"who": a}])
-	for t in things: tries.append([t.node, {"t": t}])
-	for i in houses.size(): if houses[i]: for m: MeshInstance3D in [houses[i].node, houses[i].lamp] + houses[i].panels: tries.append([m, {"house": i}])
+	for t in things: for m: MeshInstance3D in [t.node] + t.parts: tries.append([m, {"t": t}])
+	for i in houses.size(): if houses[i]: for m: MeshInstance3D in [houses[i].node, houses[i].lamp] + houses[i].panels: if m: tries.append([m, {"house": i}])
 	if not room.get("deck") and up4[1] > .5: for m: MeshInstance3D in [_shell.porch, _shell.mat] + _panels: tries.append([m, {"house": -1}])
 	if not crane.is_empty(): for k in ["crane", "wingL", "wingR"]: if _extra.has(k): tries.append([_extra[k], {"crane": true}])
 	if not letter.is_empty() and _extra.has("letter"): tries.append([_extra.letter, {"letter": true}])
+	if not flower.is_empty(): for k in ["pot", "stem"]: if _extra.has(k): tries.append([_extra[k], {"pot": true}])
 	for q: Array in tries:
 		var node: MeshInstance3D = q[0]
 		var back := node.transform.affine_inverse()
@@ -1137,8 +1324,18 @@ func hit(s: Vector2) -> Dictionary:
 		var p := on_floor(s)
 		if not crane.is_empty() and p.distance_to(crane.p) < .45: return {"crane": true}
 		if not letter.is_empty() and p.distance_to(letter.p) < .45: return {"letter": true}
+		if at_pot(s): return {"pot": true}
+		var h := 1.6
+		while h >= 0.: # tripods and poles are mostly air, so a tap between the legs still means the thing
+			var q := on_floor(s, h)
+			for t in things: if h <= t.d.tall and q.distance_to(Vector2(t.x, t.z)) < t.d.thin: return {"t": t}
+			if room.get("garden") and h > .1 and q.distance_to(Vector2(n / 2., -.34)) < .62: return {"house": 0}
+			h -= .08
 		return {"floor": p, "in": inside(p)}
+	if out.get("who") == me and at_pot(s) and not flower.mine and not flower.picked: return {"pot": true}
 	return out
+## A flower is mostly air, and your own back may be in the way of it.
+func at_pot(s: Vector2) -> bool: return not flower.is_empty() and [0., .2, .4, .6, .8].any(func(h: float) -> bool: return on_floor(s, h).distance_to(Vector2(flower.x, flower.z)) < .3)
 ## The free seat of t closest to a point on the screen, or -1.
 func near(t: Thing, s: Vector2) -> int:
 	var p := on_floor(s, .5)

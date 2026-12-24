@@ -142,4 +142,4 @@ func _meet(id: int, m: Dictionary) -> void:
 func _tidy(s: Dictionary) -> Dictionary:
 	var o: Dictionary = s.o if s.get("o") is Dictionary else {}
 	var t := func(k: String, most: int) -> String: return (s[k] as String).left(most) if s.get(k) is String else ""
-	return {"p": s.p, "r": t.call("r", 40), "x": Rules.num(s.get("x"), -1, 10, 1), "z": Rules.num(s.get("z"), -1, 10, 1), "y": Rules.num(s.get("y"), -1e4, 1e4, 0), "s": t.call("s", 12), "a": t.call("a", 12), "m": t.call("m", 12), "k": Rules.num(s.get("k"), 0, 1e9, 0), "l": t.call("l", 140), "o": {"known": s.get("o") is Dictionary, "n": Rules.words(o.get("n"), 32), "c": Rules.hex(o.get("c")), "s": o.get("s") is bool and o.s}}
+	return {"p": s.p, "r": t.call("r", 40), "x": Rules.num(s.get("x"), -1, 10, 1), "z": Rules.num(s.get("z"), -1, 10, 1), "y": Rules.num(s.get("y"), -1e4, 1e4, 0), "s": t.call("s", 12), "a": t.call("a", 12), "m": t.call("m", 12), "k": Rules.num(s.get("k"), 0, 1e9, 0), "l": t.call("l", 140), "o": {"known": s.get("o") is Dictionary, "n": Rules.words(o.get("n"), 32), "c": Rules.hex(o.get("c")), "s": o.get("s") is bool and o.s, "f": Rules.mask_of(o.get("f"))}}

@@ -62,6 +62,81 @@ class Purse:
 		n -= price
 		return true
 
+# ---------- flowers. Eight kinds. Every home grows one a day by its door, and visitors may pick it
+const KINDS := 8
+const ALL := 255
+static func flower_at(pid: String, day: String) -> int: return pick("flower" + pid, day, KINDS)
+## The two kinds the gardeners grow themselves today.
+static func grown(day: String) -> Array:
+	var a := pick("bed", day, KINDS)
+	return [a, (a + 1 + pick("bed2", day, KINDS - 1)) % KINDS]
+## Which beds are open: what the gardeners grew, and whatever anybody here has ever found. One bit for each kind.
+static func bloom(day: String, masks: Array) -> int:
+	var out := 0
+	for k: int in grown(day): out |= 1 << k
+	for m: Variant in masks: out |= mask_of(m)
+	return out
+static func mask_of(v: Variant) -> int: return int(v) & ALL if (v is int or v is float) and is_finite(v) and v == floorf(v) else 0
+static func count(mask: int) -> int:
+	var c := 0
+	for i in KINDS: c += mask >> i & 1
+	return c
+
+## The flowers you have found, and whose doors you have been to today.
+class Posy:
+	var mask := 0
+	var day := ""
+	var from := []
+	func _init(saved: Dictionary) -> void:
+		mask = Rules.mask_of(saved.get("mask"))
+		day = str(saved.get("day", ""))
+		from = (saved.get("from", []) as Array).duplicate() if saved.get("from") is Array else []
+	func save() -> Dictionary: return {"mask": mask, "day": day, "from": from}
+	func roll(d: String) -> bool:
+		if d == day: return false
+		day = d
+		from = []
+		return true
+	func picked(pid: String) -> bool: return pid in from
+	func has(kind: int) -> bool: return (mask >> kind & 1) == 1
+	## 0 when you have been here today, 1 for a flower you know, 2 for one you have never had.
+	func take(pid: String, kind: int) -> int:
+		if picked(pid): return 0
+		from.append(pid)
+		var fresh := not has(kind)
+		mask |= 1 << kind
+		return 2 if fresh else 1
+
+## The guest book: [name, colour, how many visits, the last day], newest first. Empty when they have signed today.
+static func sign_book(book: Array, name: String, color: String, day: String) -> Array:
+	var i := book.find_custom(func(q: Array) -> bool: return q[0] == name)
+	if i >= 0 and book[i][3] == day: return []
+	var rest := book.duplicate()
+	if i >= 0: rest.remove_at(i)
+	return ([[name, color, (int(book[i][2]) if i >= 0 else 0) + 1, day]] + rest).slice(0, 24)
+
+## How far through its month the moon is, 0 to 1.
+static func moon_at(ms: float) -> float: return fposmod((ms - 947182440000.) / 2551442877., 1.)
+static func moon_name(p: float) -> String: return ["New moon", "Thin new moon", "Half moon, growing", "Nearly full moon", "Full moon", "Moon just past full", "Half moon, shrinking", "Thin old moon"][floori(p * 8. + .5) % 8]
+
+## The time, the way somebody would say it.
+static func time_words(h: int, m: int) -> String:
+	const N := ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"]
+	const M := ["", "five", "ten", "a quarter", "twenty", "twenty-five", "half"]
+	var q := floori((m + 2.5) / 5.)
+	if q == 12:
+		q = 0
+		h = (h + 1) % 24
+	var name := func(i: int) -> String: return "midnight" if i == 0 else "noon" if i == 12 else N[i % 12]
+	if q == 0: return "%s o’clock" % N[h % 12] if h % 12 else name.call(h)
+	return "%s to %s" % [M[12 - q], name.call((h + 1) % 24)] if q > 6 else "%s past %s" % [M[q], N[h % 12]]
+
+## Paper sumo. A ring closes on a line once a beat, and the closer your tap the harder the push. `off` is seconds from the beat.
+const SUMO := {"beat": .95, "edge": 12, "wait": 1.6, "long": 45.}
+static func sumo_push(off: float) -> int:
+	var e := absf(off)
+	return 5 if e < .045 else 4 if e < .09 else 3 if e < .15 else 2 if e < .24 else 1
+
 # ---------- anything that arrives from someone else's game goes through here first
 static func num(v: Variant, a: float, b: float, d: float) -> float:
 	return clampf(v, a, b) if (v is float or v is int) and is_finite(v) else d
@@ -96,9 +171,13 @@ static func clean_room(r: Variant) -> Dictionary:
 	if r.get("notes") is Array:
 		for q: Variant in (r.notes as Array).slice(-12):
 			if q is Array and q.size() > 1 and words(q[1], 80) != "": notes.append([words(q[0], 24), words(q[1], 80)])
+	var book := []
+	if r.get("book") is Array:
+		for q: Variant in (r.book as Array).slice(0, 24):
+			if q is Array and q.size() > 0 and words(q[0], 24) != "": book.append([words(q[0], 24), hex(q[1] if q.size() > 1 else null), floori(num(q[2] if q.size() > 2 else null, 1, 9999, 1) + .5), q[3] if q.size() > 3 and matches(q[3], "^\\d{4}-\\d\\d-\\d\\d$") else ""])
 	var name := words(r.get("name"), 32)
 	var who := words(r.get("who"), 24)
-	var out := {"id": r.id, "name": name if name != "" else "A room", "who": who if who != "" else "Someone", "size": size, "paper": r.get("paper") if r.get("paper") is String and Bank.game.papers.has(r.get("paper")) else "rice", "light": r.get("light") if r.get("light") is String and LIGHTS.has(r.get("light")) else "real", "shut": r.get("shut") is bool and r.get("shut"), "color": hex(r.get("color")), "things": things, "notes": notes}
+	var out := {"id": r.id, "name": name if name != "" else "A room", "who": who if who != "" else "Someone", "size": size, "paper": r.get("paper") if r.get("paper") is String and Bank.game.papers.has(r.get("paper")) else "rice", "light": r.get("light") if r.get("light") is String and LIGHTS.has(r.get("light")) else "real", "shut": r.get("shut") is bool and r.get("shut"), "color": hex(r.get("color")), "things": things, "notes": notes, "flowers": mask_of(r.get("flowers")), "book": book}
 	if (r.get("guest") is float or r.get("guest") is int) and is_finite(r.guest): out["guest"] = int(r.guest) & 0xffffffff
 	return out
 

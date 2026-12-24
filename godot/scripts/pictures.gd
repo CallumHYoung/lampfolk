@@ -39,6 +39,7 @@ func _ready() -> void:
 
 ## Fills `into` with a picture of a thing, now or in a moment.
 func thing(into: TextureRect, kind: String, dye := "", pat := 0, close := 1., px := 192) -> void: _ask(into, "%s.%s.%d.%.2f.%d" % [kind, dye, pat, close, px], px, _set_thing.bind(kind, dye, pat, close))
+func flower(into: TextureRect, kind: int, has: bool) -> void: _ask(into, "flower%d.%s" % [kind, has], 168, _set_flower.bind(kind, has))
 func piece(into: TextureRect, part: String, i: int, look: Dictionary) -> void:
 	var d := look.duplicate()
 	d[part] = i
@@ -101,15 +102,39 @@ func _set_thing(s: Stage, kind: String, dye: String, pat: int, close: float) -> 
 	var m := Bank.node(s.root, Bank.shape("thing:" + kind), false)
 	m.material_override = paper
 	var pc := Paint.print_on(c[slot])
-	m.set_instance_shader_parameter("body", Vector4(1, .105, .5, s.row))
-	m.set_instance_shader_parameter("prints", Vector4(pat, slot, 0, -1))
-	m.set_instance_shader_parameter("print_col", Vector4(pc.r, pc.g, pc.b, 6))
-	m.set_instance_shader_parameter("tint", Vector4(1.45, 1.32, 1.1, 0))
+	var all: Array[MeshInstance3D] = [m]
+	var rest := World.Thing.new() # its moving pieces, at rest
+	rest.d = d
+	if d.tips: rest.swing = d.sway
+	for p: Dictionary in d.parts:
+		var q := Bank.node(s.root, Bank.shape("thing:" + ("card0" if p.how == "card" else p.mesh)), false)
+		q.material_override = paper
+		q.transform = ((get_parent() as UI).game.world as World).part(rest, p, Transform3D.IDENTITY)
+		all.append(q)
+	for q in all:
+		q.set_instance_shader_parameter("body", Vector4(1, .105, .5, s.row))
+		q.set_instance_shader_parameter("prints", Vector4(pat, slot, 0, -1))
+		q.set_instance_shader_parameter("print_col", Vector4(pc.r, pc.g, pc.b, 6))
+		q.set_instance_shader_parameter("tint", Vector4(1.45, 1.32, 1.1, 0))
 	var w: float = d.size[0]
 	var l: float = d.size[1]
 	const YAW := .62
 	var half := maxf(maxf((w * cos(YAW) + l * sin(YAW)) / 2., (d.tall * cos(.5) + (w * sin(YAW) + l * cos(YAW)) * sin(.5)) / 2. * .96), .42) * 1.06 * close
 	_aim(s, YAW, .5, Vector3(0, d.tall * .47, 0), half)
+
+func _set_flower(s: Stage, kind: int, has: bool) -> void:
+	var c := Paint.at(1., {})
+	var f: Dictionary = Bank.game.flowers[kind]
+	for q: Array in [["a2", f.a], ["chair2", f.b], ["a1", f.c]]: c[Paint.slot[q[0]]] = Color(q[1] as String)
+	if not has: c.fill(Color(.56, .53, .46))
+	s.row = Paint.own(c)
+	var m := Bank.node(s.root, Bank.shape("thing:flower%d" % kind), false)
+	m.material_override = paper
+	m.set_instance_shader_parameter("body", Vector4(1, .105, .5, s.row))
+	m.set_instance_shader_parameter("print_col", Vector4(1, 1, 1, 6))
+	m.set_instance_shader_parameter("tint", Vector4(1.35, 1.25, 1.1, 0) if has else Vector4(.9, .9, .9, 0))
+	var low := kind == 3 # the bluebell hangs its head
+	_aim(s, .5, .62, Vector3(.07 if low else 0., .30 if low else .36, 0), .23 if low else .19)
 
 func _set_piece(s: Stage, part: String, d: Dictionary) -> void:
 	var q: Array = SHOTS[part]
